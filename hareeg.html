@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2216">
+<title>حريق · كوتشينو</title>
+<meta name="claude:search" content="Hareeg, part of Kotchino, is a Sudanese rummy card game with two decks and jokers. Play against up to three computer opponents: draw, lay down sets and runs, and empty your hand first. Sudanese Arabic and English, dark walnut table.">
+<link rel="stylesheet" href="common.css">
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 8px 10px 200px; display: flex; flex-direction: column; gap: 10px; }
+  #board { display: grid; direction: ltr; grid-template-columns: minmax(96px, 170px) minmax(0, 1fr) minmax(96px, 170px); grid-template-rows: auto 1fr; gap: 10px; }
+  #board[data-n="2"] { grid-template-columns: 0 minmax(0, 1fr) 0; column-gap: 0; }
+  #sTop { grid-column: 2; grid-row: 1; justify-self: center; }
+  #sLeft { grid-column: 1; grid-row: 2; align-self: start; }
+  #sRight { grid-column: 3; grid-row: 2; align-self: start; }
+  #centerArea { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .seat:empty { display: none; }
+  .opp { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px solid var(--line); text-align: center; transition: border-color .2s, box-shadow .2s; }
+  .opp.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 22px rgba(189,163,139,.25); }
+  .opp .nm { font-weight: 700; font-size: 16px; }
+  #sTop .opp { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 2px 14px; padding: 8px 16px; min-width: 330px; }
+  #sTop .pface { grid-row: 1 / span 2; } #sTop .nm { grid-column: 2; grid-row: 1; } #sTop .badge { grid-column: 2; grid-row: 2; } #sTop .backs { grid-column: 3; grid-row: 1; } #sTop .meta { grid-column: 3; grid-row: 2; } #sTop .turn { position: absolute; bottom: -9px; inset-inline-start: 50%; background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 0 10px; min-height: 0; transform: translateX(50%); } #sTop .turn:empty { display: none; } #sTop .opp { position: relative; }
+  .opp .backs { display: flex; direction: ltr; }
+  .opp .backs .card { margin-left: -18px; }
+  .opp .backs .card:first-child { margin-left: 0; }
+  .opp.side .backs { flex-direction: column; }
+  .opp.side .backs .card { margin-left: 0; margin-top: -28px; }
+  .opp.side .backs .card:first-child { margin-top: 0; }
+  .opp .meta { font-size: 13px; color: var(--muted); display: flex; gap: 4px 6px; flex-wrap: wrap; justify-content: center; }
+  .opp .turn { font-size: 12px; color: var(--accent-hi); font-weight: 600; min-height: 16px; }
+  #mid { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .pile { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+  .pile .stack { position: relative; cursor: pointer; }
+  .pile .stack.can { animation: pulse 1.4s infinite; border-radius: var(--r-card); }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(232,182,76,.0); } 50% { box-shadow: 0 0 0 6px rgba(214,190,162,.55); } }
+  #status { flex: 1; min-width: 220px; max-width: 460px; }
+  #status .big { font-size: 18px; font-weight: 600; color: var(--accent-hi); margin-bottom: 6px; line-height: 1.4; }
+  #table { display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
+  .owner-row { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  .owner-row .who { font-size: 14px; color: var(--muted); min-width: 60px; padding-top: 10px; }
+  .meld { display: flex; direction: ltr; padding: 6px 8px 10px; border-radius: 10px; background: rgba(0,0,0,.2); cursor: pointer; border: 1px solid transparent; transition: background-color .15s, border-color .15s, transform .15s; }
+  .meld .card { margin-left: -16px; }
+  .meld .card:first-child { margin-left: 0; }
+  .meld.target { border-color: var(--line-strong); }
+  .meld.target:hover { border-color: var(--accent-hi); background: rgba(189,163,139,.14); transform: translateY(-2px); }
+  .meld.flash { animation: flash .8s; }
+  @keyframes flash { 0% { background: rgba(214,190,162,.55); } }
+  #tableEmpty { color: var(--muted); font-size: 14px; text-align: center; padding: 14px; }
+  #me { position: fixed; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(24,18,11,.94) 30%); padding: 26px 10px calc(10px + env(safe-area-inset-bottom)); z-index: 10; }
+  #me .inner { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  #staged { display: none; gap: 8px; align-items: center; flex-wrap: wrap; background: rgba(189,163,139,.12); border: 1px dashed var(--accent); border-radius: 12px; padding: 6px 10px; }
+  #staged.show { display: flex; }
+  #staged .meld { cursor: default; background: rgba(0,0,0,.2); }
+  #actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  #hand { display: flex; justify-content: safe center; direction: ltr; flex-wrap: nowrap; padding-top: 20px; overflow-x: auto; overflow-y: visible; scrollbar-width: thin; }
+  #hand .card { margin-left: calc(var(--cw) * -0.32); }
+  #hand .card:first-child { margin-left: 0; }
+  #hand.many .card { margin-left: calc(var(--cw) * -0.45); }
+  html[lang="en"] #sTop .turn { transform: translateX(-50%); }
+  @media (max-width: 760px) { #actions button { padding: 8px 10px; font-size: 14px; } #sTop .opp { min-width: 0; padding: 6px 10px; gap: 2px 8px; } #hand .card { margin-left: calc(var(--cw) * -0.47); } #hand.many .card { margin-left: calc(var(--cw) * -0.56); }
+    #board { grid-template-columns: 74px minmax(0, 1fr) 74px; gap: 6px; } .opp { padding: 8px 4px; } .opp .nm { font-size: 14px; } .opp .meta { font-size: 12px; flex-direction: column; } .opp .meta .dot { display: none; } .opp.side .backs .card { margin-top: -30px; } #status { min-width: 0; flex: 1 1 100%; padding: 8px 10px; } #status .big { font-size: 15px; } #status .log { max-height: 46px; font-size: 13px; } #mid { gap: 8px; } }
+  #coach:not(:empty) { font-size: 15px; font-weight: 600; line-height: 1.5; color: #dfeecb; background: rgba(169,191,140,.14); border-inline-start: 3px solid var(--good); padding: 5px 10px; margin-bottom: 6px; }
+  .hintpile { border-radius: var(--r-card); box-shadow: 0 0 0 4px var(--good), 0 0 22px rgba(169,191,140,.8); }
+  .meld.coachm { border-color: var(--good); box-shadow: 0 0 0 2px var(--good); }
+  .odds { display: inline-flex; align-items: center; gap: 7px; color: var(--accent-hi); }
+  .odds i { width: 58px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--good) var(--p), rgba(236,232,222,.16) var(--p)); }
+  #hand .card { touch-action: pan-x; cursor: grab; }
+  #stock .card { box-shadow: 0 2px 0 #e9dfc9, 0 4px 0 #a99a7c, 0 6px 0 #e9dfc9, 0 12px 18px rgba(0,0,0,.4); }
+  .myinfo { display: flex; gap: 8px; justify-content: center; align-items: center; font-size: 14px; flex-wrap: wrap; }
+  .myinfo.active b { color: var(--accent-hi); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="back" href="index.html" data-i18n-title="back"></a>
+  <div class="title"><a class="brand" href="index.html" data-i18n="brand"></a><span class="game" data-i18n="hTitle"></span><small id="roundInfo"></small></div>
+  <div class="acts">
+    <button class="ghost small" id="hintBtn" data-i18n="hint"></button>
+    <button class="icon hide-sm" id="soundBtn" data-i18n-title="sound"></button>
+    <button class="ghost small hide-sm" id="langBtn" data-i18n="langBtn"></button>
+    <button class="icon" id="menuBtn" data-i18n-title="menu" aria-controls="menu"></button>
+    <div class="menu" id="menu" hidden>
+      <button id="scoreBtn" data-i18n="scores"></button>
+      <button id="rulesBtn" data-i18n="rules"></button>
+      <button id="setBtn" data-i18n="settings"></button>
+      <button data-act="lang" data-i18n="langBtn"></button>
+      <button data-act="sound" data-i18n="sound"></button>
+      <button data-act="music"></button>
+      <button data-act="cups" data-i18n="cups"></button>
+      <hr>
+      <button id="newBtn" data-i18n="newGame"></button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="board">
+    <div class="seat" id="sTop"></div>
+    <div class="seat" id="sLeft"></div>
+    <div id="centerArea">
+      <div id="mid">
+        <div class="pile"><div class="stack" id="stock"></div><span id="stockCount"></span></div>
+        <div class="pile"><div class="stack" id="discard"></div><span data-i18n="discardPile"></span></div>
+        <div class="panel" id="status"><div class="big" id="statusBig"></div><div id="coach" aria-live="polite"></div><div class="log" id="log"></div></div>
+      </div>
+      <div class="panel" id="table"></div>
+    </div>
+    <div class="seat" id="sRight"></div>
+  </div>
+</div>
+
+<div id="me"><div class="inner">
+  <div id="staged"></div>
+  <div class="myinfo" id="myinfo"></div>
+  <div id="actions">
+    <button id="meldBtn" data-i18n="meldBtn"></button>
+    <button id="discardBtn" data-i18n="discardBtn"></button>
+    <button class="ghost" id="undoBtn" data-i18n="undoTake"></button>
+    <button class="ghost" id="sortBtn"></button>
+    <button class="ghost" id="clearBtn" data-i18n="clearSel"></button>
+    <button class="ghost jabana" data-i18n-title="coffee"></button>
+  </div>
+  <div id="hand"></div>
+</div></div>
+
+<script src="common.js"></script>
+<script src="deck.js"></script>
+<script src="fun.js"></script>
+<script src="hareeg-engine.js"></script>
+<script>
+M.addStrings({
+  hTitle: { ar: 'حريق', en: 'Hareeg' },
+  burnWord: { ar: 'حريق!', en: 'Hareeg!' },
+  scores: { ar: 'النتيجة', en: 'Scores' },
+  discardPile: { ar: 'الواطة', en: 'Discard' },
+  stockN: { ar: 'الكوم: {n}', en: 'Stock: {n}' },
+  roundN: { ar: 'الجولة {n}', en: 'Round {n}' },
+  meldBtn: { ar: 'نزّل الختيتو', en: 'Meld selected' },
+  discardBtn: { ar: 'ارمي الورقة', en: 'Discard' },
+  undoTake: { ar: 'رجّع الورقة', en: 'Put card back' },
+  clearSel: { ar: 'فكّ الاختيار', en: 'Clear' },
+  sortSuit: { ar: 'رتّب بالشكل', en: 'Sort: suit' },
+  sortRank: { ar: 'رتّب بالرقم', en: 'Sort: rank' },
+  confirmDown: { ar: 'نزّل هسي', en: 'Go down' },
+  cancel: { ar: 'خلّيها', en: 'Cancel' },
+  stagedLbl: { ar: 'نزولك: {p} من {req} نقطة', en: 'Your opening: {p} of {req} points' },
+  down: { ar: 'نزل', en: 'Down' },
+  notDown: { ar: 'ما نزل', en: 'Not down' },
+  cards: { ar: '{n} ورقة', en: '{n} cards' },
+  pts: { ar: '{n} نقطة', en: '{n} pts' },
+  tableEmpty: { ar: 'لسّه زول ما نزل', en: 'Nothing on the table yet' },
+  yourTurnDraw: { ar: 'دورك: اسحب من الكوم ولا شيل من الواطة', en: 'Your turn: draw from the stock or take the discard' },
+  yourTurnPlay: { ar: 'دورك: نزّل ولا ركّب، وبعداك ارمي ورقة', en: 'Your turn: meld or add, then discard' },
+  yourTurnFirst: { ar: 'إنت البادي وعندك 15 ورقة: ارمي واحدة (ولو عندك نزول نزّل)', en: 'You start with 15 cards: discard one (or meld first)' },
+  waiting: { ar: '{name} بلعب…', en: "{name}'s turn…" },
+  playing: { ar: 'بلعب هسي…', en: 'Playing…' },
+  ev_draw: { ar: '{name} سحب من الكوم', en: '{name} drew from the stock' },
+  ev_draw_f: { ar: '{name} سحبت من الكوم', en: '{name} drew from the stock' }, ev_draw_y: { ar: 'سحبت من الكوم', en: 'You drew from the stock' },
+  ev_take_f: { ar: '{name} شالت {card} من الواطة', en: '{name} took {card} from the discard' }, ev_take_y: { ar: 'شلت {card} من الواطة', en: 'You took {card} from the discard' },
+  ev_discard_f: { ar: '{name} رمت {card}', en: '{name} discarded {card}' }, ev_discard_y: { ar: 'رميت {card}', en: 'You discarded {card}' },
+  ev_down_f: { ar: '{name} نزلت بـ {n} نقطة', en: '{name} went down with {n} points' }, ev_down_y: { ar: 'نزلت بـ {n} نقطة', en: 'You went down with {n} points' },
+  ev_meld_f: { ar: '{name} نزّلت مجموعة جديدة', en: '{name} laid a new meld' }, ev_meld_y: { ar: 'نزّلت مجموعة جديدة', en: 'You laid a new meld' },
+  ev_layoff_f: { ar: '{name} ركّبت {card} في الواطة', en: '{name} added {card} to the table' }, ev_layoff_y: { ar: 'ركّبت {card} في الواطة', en: 'You added {card} to the table' },
+  ev_swap_f: { ar: '{name} شالت جوكر وختّت {card}', en: '{name} swapped a joker for {card}' }, ev_swap_y: { ar: 'شلت جوكر وختّيت {card}', en: 'You swapped a joker for {card}' },
+  waiting_f: { ar: '{name} بتلعب…', en: "{name}'s turn…" }, playing_f: { ar: 'بتلعب هسي…', en: 'Playing…' }, down_f: { ar: 'نزلت', en: 'Down' }, notDown_f: { ar: 'ما نزلت', en: 'Not down' }, down_y: { ar: 'نزلت', en: 'Down' }, notDown_y: { ar: 'ما نزلت', en: 'Not down' },
+  wentOut_f: { ar: '{name} خلّصت ورقها!', en: '{name} went out!' }, wentOut_y: { ar: 'خلّصت ورقك!', en: 'You went out!' },
+  hareegWin_f: { ar: '{name} نزّلت ورقها كلو مرة واحدة — النقاط بقت دبل', en: '{name} went out in one go — penalties doubled' }, hareegWin_y: { ar: 'نزّلت ورقك كلو مرة واحدة — النقاط بقت دبل', en: 'You went out in one go — penalties doubled' },
+  odds: { ar: 'السحبة الجاية بتنفعك: {n}%', en: 'Next draw helps: {n}%' },
+  c_take: { ar: 'شيل {card} من الواطة، بتكمّل ليك مجموعة', en: 'Take {card} from the discard, it completes a meld' },
+  c_draw: { ar: 'اسحب من الكوم. احتمال {pct}% إنها تنفعك', en: 'Draw from the stock. {pct}% chance it helps' },
+  c_down: { ar: 'انزل بالورق المنوّر، بيجيب {p} نقطة', en: 'Go down with the glowing cards, worth {p} points' },
+  c_all: { ar: 'يا زول ده حريق! كل ورقك بينزل مرة واحدة', en: "That's a Hareeg! Your whole hand goes down at once" },
+  c_meld: { ar: 'نزّل المجموعة المنوّرة', en: 'Lay down the glowing meld' },
+  c_lay: { ar: 'ركّب {card} في المجموعة المعلّمة', en: 'Add {card} to the marked meld' },
+  c_swap: { ar: 'ختّ {card} وشيل الجوكر', en: 'Put {card} down and take the joker' },
+  c_putback: { ar: 'رجّع الورقة، ما بتقدر تستعملها هسي', en: "Put the card back, you can't use it now" },
+  c_confirm: { ar: 'اضغط «نزّل هسي»، نقاطك كفاية', en: 'Press "Go down", you have enough points' },
+  c_discard: { ar: 'ارمي {card}: {why}', en: 'Discard {card}: {why}' },
+  y_lonely: { ar: 'ما عندها صحبة في يدك', en: 'nothing in your hand goes with it' },
+  y_lonelyHigh: { ar: 'غالية وما عندها صحبة في يدك', en: 'expensive, and nothing goes with it' },
+  y_high: { ar: 'غالية وصعب تكمّلها', en: 'expensive and hard to complete' },
+  y_weak: { ar: 'أقل ورقة بتنفعك', en: 'your least useful card' },
+  ev_take: { ar: '{name} شال {card} من الواطة', en: '{name} took {card} from the discard' },
+  ev_discard: { ar: '{name} رمى {card}', en: '{name} discarded {card}' },
+  ev_down: { ar: '{name} نزل بـ {n} نقطة', en: '{name} went down with {n} points' },
+  ev_meld: { ar: '{name} نزّل مجموعة جديدة', en: '{name} laid a new meld' },
+  ev_layoff: { ar: '{name} ركّب {card} في الواطة', en: '{name} added {card} to the table' },
+  ev_swap: { ar: '{name} شال جوكر وختّ {card}', en: '{name} swapped a joker for {card}' },
+  ev_reshuffle: { ar: 'الهبوب خلط الواطة، وبقت كوم جديد', en: 'The haboob shuffled the discards into a new stock' },
+  e_notYourTurn: { ar: 'ما دورك يا زول', en: "It's not your turn" },
+  e_drawFirst: { ar: 'اسحب ورقة أوّل', en: 'Draw a card first' },
+  e_alreadyDrew: { ar: 'سحبت خلاص', en: 'You already drew' },
+  e_invalidMeld: { ar: 'دي ما مجموعة صاح — 3 من نفس الرقم ولا تسلسل من نفس الشكل', en: 'Not a valid meld (3+ of a rank, or a run in one suit)' },
+  e_notEnough: { ar: 'النزول الأول داير {req} نقطة على الأقل', en: 'Your first meld needs at least {req} points' },
+  e_mustUseTaken: { ar: 'الورقة الشلتها من الواطة لازم تستعملها', en: 'You must use the card you took from the discard' },
+  e_needDown: { ar: 'لازم تنزل أوّل قبل ما تركّب', en: 'You must go down before adding to the table' },
+  e_cantAdd: { ar: 'الورقة دي ما بتركب هنا', en: "That doesn't fit this meld" },
+  e_cantSwap: { ar: 'ما بتقدر تبدّل هنا', en: "Can't swap here" },
+  e_confirmOrCancel: { ar: 'نزّل ولا خلّي نزولك قبل ما ترمي', en: 'Confirm or cancel your opening before discarding' },
+  e_cantUndo: { ar: 'ما بتقدر ترجّعها هسي', en: "Can't undo now" },
+  e_noDiscard: { ar: 'الواطة فاضية', en: 'The discard pile is empty' },
+  e_pickOne: { ar: 'اختار ورقة واحدة بس عشان ترميها', en: 'Pick exactly one card to discard' },
+  e_pickCards: { ar: 'اختار 3 ورقات ولا أكتر', en: 'Select 3 or more cards' },
+  e_selectFirst: { ar: 'اختار ورقة من يدك وبعداك اضغط على المجموعة', en: 'Select card(s) from your hand, then tap the meld' },
+  roundOver: { ar: 'الجولة انتهت', en: 'Round over' },
+  wentOut: { ar: '{name} خلّص ورقو!', en: '{name} went out!' },
+  hareegWin: { ar: '{name} نزّل ورقو كلو مرة واحدة — النقاط بقت دبل', en: '{name} went out in one go — penalties doubled' },
+  noWinner: { ar: 'الكوم خلص وما في زول كسب', en: 'Stock ran out with no winner' },
+  player: { ar: 'اللعّيب', en: 'Player' },
+  thisRound: { ar: 'الجولة دي', en: 'This round' },
+  total: { ar: 'المجموع', en: 'Total' },
+  nextRound: { ar: 'الجولة الجاية', en: 'Next round' },
+  gameOver: { ar: 'اللعبة انتهت', en: 'Game over' },
+  champ: { ar: 'الكسبان: {name} (أقل نقاط)', en: 'Winner: {name} (lowest score)' },
+  playAgain: { ar: 'نلعب تاني', en: 'Play again' },
+  players: { ar: 'عدد اللعّيبة', en: 'Players' },
+  level: { ar: 'الصعوبة', en: 'Difficulty' },
+  openReq: { ar: 'نقاط النزول الأول', en: 'Opening points' },
+  limit: { ar: 'اللعبة بتنتهي عند', en: 'Game ends at' },
+  neverDown: { ar: 'عقوبة الما نزل', en: 'Penalty if never down' },
+  saveNew: { ar: 'احفظ وابدأ من جديد', en: 'Save & start new game' },
+  confirmNew: { ar: 'داير تبدأ لعبة جديدة؟ اللعبة دي حتضيع.', en: 'Start a new game? The current game will be lost.' },
+  hRules: { ar: `<h2>قوانين الحريق</h2>
+<p>لعبة سودانية بكوتشينتين (104 ورقة) و4 جوكرات.</p>
+<h3>التوزيع</h3><p>كل زول بياخد 14 ورقة. البادي بياخد 15 وبيبدأ يرمي ورقة.</p>
+<h3>دورك</h3><p>اسحب من الكوم ولا شيل آخر ورقة في الواطة (لكن لازم تستعملها في نفس الدور). نزّل لو عندك، وبعداك ارمي ورقة.</p>
+<h3>المجموعات</h3><ul><li><b>تلاتة ولا أربعة</b> من نفس الرقم وأشكالهم مختلفة.</li><li><b>تسلسل:</b> تلاتة ولا أكتر ورا بعض من نفس الشكل. الآص بيجي قبل 2 ولا بعد K، لكن ما بيلف (K-A-2 ما بنفع).</li><li><b>الجوكر</b> بيقوم مقام أي ورقة، بس الورق الحقيقي لازم يكون أكتر من الجوكرات في كل مجموعة.</li></ul>
+<h3>النزول الأول</h3><p>أول مرة تنزل، مجموعاتك لازم تجيب 51 نقطة ولا أكتر (بتقدر تغيّرها من الإعدادات). القيم: 2 لـ 10 بقيمتها، الصور 10، الآص 11 (ولا 1 في A-2-3).</p>
+<h3>بعد ما تنزل</h3><p>بتقدر تنزّل مجموعات جديدة، وتركّب ورق في أي مجموعة في الواطة، وتشيل الجوكر لو عندك الورقة الحقيقية الهو قايم مقامها.</p>
+<h3>آخر الجولة</h3><p>الزول البخلّص ورقو بيكسب الجولة. الباقين بياخدوا نقاط ورقهم (الجوكر بـ 25). الما نزل خالص بياخد 100.</p>
+<h3>الحريق</h3><p>لو نزّلت ورقك كلو مرة واحدة وإنت ما نزلت قبل كدة — ده حريق، ونقاط الناس كلها بتبقى دبل!</p>
+<h3>منو البكسب؟</h3><p>أول ما زول يوصل 351 نقطة اللعبة بتنتهي، والكسبان هو صاحب أقل نقاط.</p>
+<h3>كيف تلعب هنا</h3><p>اضغط على الورق عشان تختارو. «نزّل الختيتو» بيعمل مجموعة. عشان تركّب ورقة: اختارها واضغط على المجموعة. اضغط مرتين على ورقة عشان ترميها، ولا اسحبها بصباعك وارميها على الواطة.</p>`,
+  en: `<h2>Hareeg rules</h2>
+<p>A Sudanese rummy game played with two decks (104 cards) plus 4 jokers.</p>
+<h3>Deal</h3><p>Everyone gets 14 cards. The first player gets 15 and starts by discarding.</p>
+<h3>Your turn</h3><p>Draw from the stock, or take the top discard (you must use it this turn). Then meld if you want, then discard one card.</p>
+<h3>Melds</h3><ul><li><b>Set:</b> 3 or 4 of the same rank in different suits.</li><li><b>Run:</b> 3+ in a row in one suit. Ace can be low (A-2-3) or high (Q-K-A) but not wrap (K-A-2).</li><li><b>Jokers</b> stand in for any card, but real cards must outnumber jokers in every meld.</li></ul>
+<h3>Going down</h3><p>Your first time down, your melds must total 51+ points (changeable in Settings). Values: 2–10 face value, J/Q/K 10, Ace 11 (1 in A-2-3).</p>
+<h3>After going down</h3><p>Lay new melds, add cards to any meld on the table, and swap a joker on the table for the real card it stands for.</p>
+<h3>End of round</h3><p>First to empty their hand wins the round. Others score the points left in hand (joker 25). Anyone who never went down scores 100.</p>
+<h3>Hareeg (fire)</h3><p>Go out in a single turn without having gone down before and it's a Hareeg: everyone else's penalty is doubled!</p>
+<h3>Winning</h3><p>When anyone reaches 351 points the game ends; the lowest score wins.</p>
+<h3>Controls</h3><p>Tap cards to select. "Meld selected" makes a meld. To add to the table, select card(s) then tap the meld. Double-tap a card to discard it, or drag and flick it onto the pile.</p>` },
+});
+
+const DEFAULTS = { players: 4, openReq: 51, limit: 351, neverDown: 100, level: 'normal', speed: 'normal' };
+let S = M.loadSettings('hareeg', DEFAULTS);
+let G = null, selected = new Set(), sortMode = localStorage.getItem('majlis.hareeg.sort') || 'suit';
+let hintIds = new Set(), coachMsg = '', coachMeld = null, odds = null, origin = new Map(), after = [], logLines = [], botToken = 0, flashMeld = null;
+const ME = 0;
+const SPEED = { slow: 1300, normal: 750, fast: 300 };
+const $ = id => document.getElementById(id);
+
+function pname(i) { return i === ME ? M.t('you') : M.nm(G.players[i].name); }
+
+function newGame() {
+  botToken++;
+  const crew = M.shuffle([...Deck.PEOPLE]).slice(0, S.players - 1);
+  Fun.seatPeople([null, ...crew]);
+  G = new HareegEngine.HareegGame({
+    players: [{ name: { ar: 'أنت', en: 'You' }, bot: false }, ...crew.map(n => ({ name: n, bot: true, trait: n.trait }))],
+    openReq: +S.openReq, limit: +S.limit, neverDown: +S.neverDown, level: S.level,
+  });
+  G.on(onEvent);
+  logLines = [];
+  startRound();
+}
+function startRound() {
+  selected.clear(); clearCoach();
+  G.newRound();
+  M.sfx.draw();
+  Fun.dealFrom($('stock'));
+  render();
+  setTimeout(() => Fun.talk('start'), 900);
+  runBots();
+}
+
+const who = i => (i === ME ? 'you' : G.players[i].name);
+function clearCoach() { hintIds.clear(); coachMsg = ''; coachMeld = null; }
+function onEvent(ev) {
+  const add = key => { logLines.unshift({ key, p: ev.p, card: ev.card || (ev.cards && ev.cards[0]), n: ev.points }); logLines = logLines.slice(0, 8); };
+  const bot = ev.p != null && ev.p !== ME, face = bot ? Fun.faceEl(ev.p) : null;
+  const from = cards => { if (bot) cards.forEach(c => origin.set(c.id, face)); };
+  switch (ev.type) {
+    case 'draw': add('ev_draw'); M.sfx.draw(); if (bot) after.push(() => Fun.toss($('stock'), face)); else origin.set(ev.card.id, $('stock')); break;
+    case 'take': add('ev_take'); M.sfx.draw(); if (bot) { const c = ev.card; after.push(() => { Fun.toss($('discard'), face, c); Fun.mood(ev.p, 'happy'); Fun.talk('take', ev.p, .5); }); } break;
+    case 'discard': {
+      add('ev_discard'); M.sfx.card(); from([ev.card]);
+      if (ev.card.j) after.push(() => Fun.talk('joker', -1, .9));
+      else if (bot && G.players[ev.p].hand.length <= 3 && G.players[ev.p].hand.length) after.push(() => Fun.talk('low', ev.p, .4));
+      else if (!bot && G.players[ME].hand.length <= 3) after.push(() => { Fun.moodAll('shock'); Fun.talk('fear', -1, .6); });
+      break;
+    }
+    case 'down': add('ev_down'); M.sfx.meld(); if (bot) { from(G.melds.filter(x => x.owner === ev.p).flatMap(x => x.cards)); after.push(() => { Fun.mood(ev.p, 'happy', 4000); Fun.talk('down', ev.p, .8); }); }
+      else { if (ev.points >= 80) Fun.cup('big'); after.push(() => { Fun.moodAll('sad'); Fun.talk('youDown', -1, .7); }); } break;
+    case 'meld': add('ev_meld'); from(ev.meld.cards); flashMeld = ev.meld.id; M.sfx.meld(); break;
+    case 'layoff': add('ev_layoff'); from(ev.cards); flashMeld = ev.meld.id; M.sfx.card(); break;
+    case 'swap': add('ev_swap'); from([ev.card]); flashMeld = ev.meld.id; M.sfx.meld(); if (!bot) Fun.cup('swap'); else after.push(() => Fun.talk('swap', ev.p, .8)); break;
+    case 'reshuffle': add('ev_reshuffle'); Fun.haboob(); break;
+    case 'roundEnd': {
+      const w = ev.winner;
+      if (ev.hareeg) { after.push(() => { Fun.fire(); M.sfx.fire(); Fun.moodAll('shock', [w], 6000); if (w === ME) Fun.talk('burned'); else { Fun.mood(w, 'happy', 6000); Fun.talk('burn', w); } }); }
+      else if (w != null) after.push(() => { Fun.moodAll('sad', [w], 5000); if (w === ME) Fun.talk('lose'); else { Fun.mood(w, 'happy', 5000); Fun.talk('win', w); } });
+      setTimeout(() => showRoundEnd(ev), ev.hareeg ? 2600 : 1500); break;
+    }
+  }
+}
+
+function sortedHand(hand) {
+  const so = { S: 0, H: 1, C: 2, D: 3 };
+  const rk = c => (c.r === 1 ? 14 : c.r);
+  return [...hand].sort((a, b) => {
+    if (a.j || b.j) return (a.j ? 1 : 0) - (b.j ? 1 : 0);
+    return sortMode === 'suit' ? (so[a.s] - so[b.s] || rk(a) - rk(b)) : (rk(a) - rk(b) || so[a.s] - so[b.s]);
+  });
+}
+
+function meldEl(m, opts = {}) {
+  const el = document.createElement('div');
+  el.className = 'meld';
+  m.cards.forEach((c, i) => el.appendChild(M.cardEl(c, { size: opts.size || 'sm', rep: c.j ? m.reps[i] : null })));
+  return el;
+}
+
+function render() {
+  if (!G) return;
+  const before = Fun.snap();
+  M.applyI18n();
+  $('roundInfo').textContent = M.t('roundN', { n: G.round });
+  // opponents sit around you: right, front, left (play goes counter-clockwise)
+  const seatsFor = { 2: { 1: 'sTop' }, 3: { 1: 'sRight', 2: 'sLeft' }, 4: { 1: 'sRight', 2: 'sTop', 3: 'sLeft' } }[G.n];
+  const dir = M.getLang() === 'ar' ? 'rtl' : 'ltr';
+  $('board').dataset.n = G.n;
+  $('centerArea').dir = dir;
+  ['sTop', 'sLeft', 'sRight'].forEach(id => { $(id).innerHTML = ''; });
+  const narrow = matchMedia('(max-width: 760px)').matches;
+  G.players.forEach((p, i) => {
+    if (i === ME) return;
+    const seatId = seatsFor[i];
+    const side = seatId !== 'sTop';
+    const d = document.createElement('div');
+    d.dir = dir;
+    d.className = 'panel opp' + (side ? ' side' : '') + (G.turn === i && !G.roundOver ? ' active' : '');
+    const on = G.turn === i && !G.roundOver, backs = Math.min(p.hand.length, side ? (narrow ? 7 : 9) : 15);
+    d.innerHTML = `<div class="nm">${M.nm(p.name)}</div>
+      <span class="badge ${p.down ? 'green' : ''}">${M.tg(p.down ? 'down' : 'notDown', p.name)}</span>
+      <div class="backs">${'<div class="card back xs"></div>'.repeat(backs)}</div>
+      <div class="meta"><span>${M.t('cards', { n: p.hand.length })}</span><span class="dot">·</span><span>${M.t('pts', { n: p.score })}</span></div>
+      <div class="turn">${on ? M.tg('playing', p.name) : ''}</div>`;
+    const fc = Fun.faceEl(i); fc.title = M.nm(p.name.bio); d.prepend(fc);
+    if (on) Fun.mood(i, 'think', 1500);
+    $(seatId).appendChild(d);
+  });
+  // piles
+  const myTurn = G.turn === ME && !G.roundOver;
+  const st = $('stock'); st.innerHTML = '';
+  st.appendChild(G.stock.length ? M.cardEl(null, { faceDown: true }) : Object.assign(document.createElement('div'), { className: 'empty-slot' }));
+  st.classList.toggle('can', myTurn && G.phase === 'draw');
+  $('stockCount').textContent = M.t('stockN', { n: G.stock.length });
+  const dp = $('discard'); dp.innerHTML = '';
+  const top = G.discardPile[G.discardPile.length - 1];
+  dp.appendChild(top ? M.cardEl(top) : Object.assign(document.createElement('div'), { className: 'empty-slot' }));
+  dp.classList.toggle('can', myTurn && G.phase === 'draw' && !!top);
+  dp.classList.toggle('hintpile', coachMeld === 'discard'); st.classList.toggle('hintpile', coachMeld === 'stock');
+  // status
+  let big;
+  if (G.roundOver) big = M.t('roundOver');
+  else if (myTurn) big = G.phase === 'draw' ? M.t('yourTurnDraw') : (G.firstTurn ? M.t('yourTurnFirst') : M.t('yourTurnPlay'));
+  else big = M.tg('waiting', who(G.turn), { name: pname(G.turn) });
+  $('statusBig').textContent = big;
+  $('coach').textContent = coachMsg;
+  $('log').innerHTML = logLines.map(l => `<div>${M.tg(l.key, l.p != null ? who(l.p) : null, { name: l.p != null ? pname(l.p) : '', card: l.card ? M.cardName(l.card) : '', n: l.n })}</div>`).join('');
+  // table melds grouped by owner
+  const tb = $('table'); tb.innerHTML = '';
+  if (!G.melds.length) tb.innerHTML = `<div id="tableEmpty">${M.t('tableEmpty')}</div>`;
+  const canTarget = myTurn && G.phase === 'play' && G.players[ME].down;
+  G.players.forEach((p, i) => {
+    const ms = G.melds.filter(m => m.owner === i);
+    if (!ms.length) return;
+    const row = document.createElement('div'); row.className = 'owner-row';
+    row.innerHTML = `<div class="who">${pname(i)}</div>`;
+    ms.forEach(m => {
+      const el = meldEl(m);
+      if (canTarget) el.classList.add('target');
+      if (flashMeld === m.id) el.classList.add('flash');
+      if (coachMeld === m.id) el.classList.add('coachm');
+      el.dataset.meld = m.id;
+      el.onclick = () => onMeldClick(m);
+      row.appendChild(el);
+    });
+    tb.appendChild(row);
+  });
+  flashMeld = null;
+  // staged (opening) area
+  const me = G.players[ME];
+  const sg = $('staged'); sg.innerHTML = '';
+  sg.classList.toggle('show', me.staged.length > 0);
+  if (me.staged.length) {
+    const pts = G.stagedPoints(ME);
+    const lbl = document.createElement('div');
+    lbl.innerHTML = `<b>${M.t('stagedLbl', { p: pts, req: G.o.openReq })}</b>`;
+    sg.appendChild(lbl);
+    me.staged.forEach(m => sg.appendChild(meldEl(m, { size: 'xs' })));
+    const ok = document.createElement('button'); ok.textContent = M.t('confirmDown'); ok.disabled = pts < G.o.openReq;
+    ok.onclick = () => act(() => G.confirmDown(ME));
+    const no = document.createElement('button'); no.className = 'ghost'; no.textContent = M.t('cancel');
+    no.onclick = () => { G.cancelStaged(ME); render(); };
+    sg.append(ok, no);
+  }
+  // my info
+  const mi = $('myinfo');
+  mi.className = 'myinfo' + (myTurn ? ' active' : '');
+  mi.innerHTML = `<b>${M.t('you')}</b><span class="badge ${me.down ? 'green' : ''}">${M.tg(me.down ? 'down' : 'notDown', 'you')}</span><span>${M.t('pts', { n: me.score })}</span><span>${M.t('cards', { n: me.hand.length })}</span>`;
+  if (myTurn && G.phase === 'draw') { if (odds == null) odds = Math.round(G.drawOdds(ME) * 100); mi.insertAdjacentHTML('beforeend', `<span class="odds"><i style="--p:${odds}%"></i>${M.t('odds', { n: odds })}</span>`); } else odds = null;
+  // hand
+  const hd = $('hand'); hd.innerHTML = '';
+  hd.classList.toggle('many', me.hand.length > 15);
+  const isMust = c => G.mustUse === c.id;
+  for (const id of [...selected]) if (!me.hand.some(c => c.id === id)) selected.delete(id);
+  sortedHand(me.hand).forEach(c => {
+    const el = M.cardEl(c);
+    el.classList.add('selectable');
+    if (selected.has(c.id)) el.classList.add('selected');
+    if (hintIds.has(c.id)) el.classList.add('hint');
+    if (isMust(c)) el.classList.add('glow');
+    Fun.handle(el, c.id, {
+      tap: () => { if (selected.has(c.id)) selected.delete(c.id); else selected.add(c.id); clearCoach(); M.sfx.select(); render(); },
+      dbl: () => { selected = new Set([c.id]); doDiscard(); },
+      near: markDrop,
+      drop: (x, y, v) => dropCard(c.id, x, y, v),
+    });
+    hd.appendChild(el);
+  });
+  // buttons
+  const playPhase = myTurn && G.phase === 'play';
+  $('meldBtn').disabled = !playPhase || selected.size < 3;
+  $('discardBtn').disabled = !playPhase || selected.size !== 1;
+  $('undoBtn').style.display = playPhase && G.mustUse != null && (me.hand.some(isMust) || me.staged.length) ? '' : 'none';
+  $('sortBtn').textContent = M.t(sortMode === 'suit' ? 'sortSuit' : 'sortRank');
+  $('clearBtn').style.display = selected.size ? '' : 'none';
+  Fun.fly(before, origin); origin = new Map();
+  after.splice(0).forEach(f => f());
+  const least = Math.min(...G.players.map(p => p.hand.length));
+  Fun.music.tension((14 - least) / 12 + (G.players.some(p => p.down) ? .15 : 0));
+  Fun.idle(myTurn);
+}
+// ----- dragging a card: onto the pile, onto a meld, or a quick flick upwards -----
+function markDrop(x, y) {
+  $('discard').classList.toggle('dropok', x >= 0 && Fun.over($('discard'), x, y, 34));
+  document.querySelectorAll('#table .meld').forEach(m => m.classList.toggle('dropok', x >= 0 && Fun.over(m, x, y, 4)));
+}
+function dropCard(id, x, y, v) {
+  if (G.turn !== ME || G.roundOver) return false;
+  const el = [...document.querySelectorAll('#table .meld')].find(m => Fun.over(m, x, y, 4));
+  if (el) { if (!selected.has(id)) selected = new Set([id]); return onMeldClick(G.melds.find(m => m.id === +el.dataset.meld)); }
+  if (Fun.over($('discard'), x, y, 34) || v.vy < -.85) { selected = new Set([id]); return doDiscard(); }
+  return false;
+}
+
+function act(fn) {
+  try { fn(); clearCoach(); render(); runBots(); return true; }
+  catch (e) {
+    M.sfx.error();
+    M.toast(M.t('e_' + (e.code || e.message), { req: G.o.openReq }), 'err');
+    return false;
+  }
+}
+function onMeldClick(m) {
+  if (G.turn !== ME || G.phase !== 'play') return false;
+  if (!selected.size) { M.toast(M.t('e_selectFirst')); return false; }
+  const ids = [...selected];
+  const cards = ids.map(id => G.players[ME].hand.find(c => c.id === id));
+  if (ids.length === 1 && G.players[ME].down && G.swapOptions(m.id, cards[0])) { selected.clear(); return act(() => G.swapJoker(ME, ids[0], m.id)); }
+  const lay = G.canLayOff(m.id, cards);
+  if (lay && lay.type === m.type && G.players[ME].down) { selected.clear(); return act(() => G.layOff(ME, ids, m.id)); }
+  return act(() => G.layOff(ME, ids, m.id));
+}
+function doDiscard() {
+  if (selected.size !== 1) { M.toast(M.t('e_pickOne'), 'err'); return false; }
+  const id = [...selected][0];
+  const ok = act(() => G.discard(ME, id));
+  if (ok) selected.clear();
+  render();
+  return ok;
+}
+
+async function runBots() {
+  const token = ++botToken;
+  while (G && !G.roundOver && G.players[G.turn].bot) {
+    await M.sleep(SPEED[S.speed] || 750);
+    if (token !== botToken || G.roundOver) return;
+    try { G.botStep(); } catch (e) { console.error(e); G.mustUse = null; try { G.botDiscard(G.cur()); } catch (e2) { console.error(e2); return; } }
+    render();
+  }
+  render();
+}
+
+function scoreTable(rows) {
+  return `<table><tr><th>${M.t('player')}</th><th>${M.t('thisRound')}</th><th>${M.t('total')}</th></tr>` +
+    rows.map((r, i) => `<tr><td>${pname(i)}</td><td>${r.pts ? M.num('+' + r.pts) : '—'}</td><td><b>${r.total}</b></td></tr>`).join('') + '</table>';
+}
+async function showRoundEnd(ev) {
+  let head;
+  if (ev.winner == null) head = `<h2>${M.t('noWinner')}</h2>`;
+  else if (ev.hareeg) { head = `<div class="burn">${M.t('burnWord')}</div><h2>${M.tg('hareegWin', who(ev.winner), { name: pname(ev.winner) })}</h2>`; }
+  else head = `<h2>${M.tg('wentOut', who(ev.winner), { name: pname(ev.winner) })}</h2>`;
+  if (ev.winner === ME) { M.sfx.win(); M.confetti(ev.hareeg ? 160 : 70); } else if (ev.winner != null) M.sfx.lose();
+  if (ev.winner === ME) { Fun.cup('firstH'); if (ev.hareeg) Fun.cup('fire'); }
+  if (ev.over) {
+    const won = ev.champion === ME;
+    M.recordGame('hareeg', won);
+    if (won) { M.confetti(200); Fun.cup('champ'); }
+    await M.modal(head + scoreTable(ev.rows) + `<h2 style="margin-top:14px">${M.t('champ', { name: pname(ev.champion) })}</h2>`,
+      [{ label: M.t('playAgain'), value: true }], { dismiss: false });
+    newGame();
+  } else {
+    await M.modal(head + scoreTable(ev.rows), [{ label: M.t('nextRound'), value: true }], { dismiss: false });
+    startRound();
+  }
+}
+
+function showScores() {
+  if (!G) return;
+  const rows = G.players.map(p => ({ pts: 0, total: p.score }));
+  let hist = '';
+  if (G.history.length) {
+    hist = `<table><tr><th>#</th>${G.players.map((p, i) => `<th>${pname(i)}</th>`).join('')}</tr>` +
+      G.history.map(h => `<tr><td>${h.round}${h.hareeg ? ' · ' + M.t('burnWord') : ''}</td>${h.rows.map(r => `<td>${r.pts}</td>`).join('')}</tr>`).join('') +
+      `<tr><td><b>${M.t('total')}</b></td>${G.players.map(p => `<td><b>${p.score}</b></td>`).join('')}</tr></table>`;
+  }
+  const st = M.stats('hareeg');
+  M.modal(`<h2>${M.t('scores')}</h2>${hist || scoreTable(rows)}<p>${M.t('limit')}: ${G.o.limit}</p><h3>${M.t('stats')}</h3><p>${M.t('played')}: ${st.played} · ${M.t('won')}: ${st.won}</p>`, [{ label: M.t('close'), value: 1 }]);
+}
+
+async function showSettings() {
+  const opt = (k, vals, lab) => `<label class="row"><span>${M.t(k)}</span><select data-k="${k}">${vals.map(v => `<option value="${v}" ${String(S[k]) === String(v) ? 'selected' : ''}>${lab ? lab(v) : v}</option>`).join('')}</select></label>`;
+  const html = `<h2>${M.t('settings')}</h2>` +
+    opt('players', [2, 3, 4]) + opt('openReq', [31, 51, 71, 101]) + opt('limit', [151, 251, 351, 501]) +
+    opt('neverDown', [50, 100, 150]) +
+    opt('level', ['easy', 'normal', 'hard'], v => M.t(v)) + opt('speed', ['slow', 'normal', 'fast'], v => M.t(v));
+  const res = await M.modal(html, [
+    { label: M.t('cancel'), value: null, cls: 'ghost' },
+    { label: M.t('saveNew'), value: box => { const o = {}; box.querySelectorAll('select').forEach(s => o[s.dataset.k] = s.value); return o; } },
+  ]);
+  if (res) { S = Object.assign(S, res); M.saveSettings('hareeg', S); newGame(); }
+}
+
+function hint() {
+  if (!G || G.turn !== ME || G.roundOver) return;
+  const c = G.coach(ME); clearCoach();
+  const card = c.cards && c.cards[0] ? M.cardName(c.cards[0]) : '';
+  const key = c.a === 'down' && c.all ? 'c_all' : 'c_' + c.a;
+  coachMsg = M.t(key, { card, pct: c.pct, p: c.pts, why: c.why ? M.t('y_' + c.why) : '' });
+  if (c.a === 'take') coachMeld = 'discard'; else if (c.a === 'draw') coachMeld = 'stock';
+  else { (c.a === 'meld' ? c.melds[0] : c.cards).forEach(x => hintIds.add(x.id)); if (c.meld) coachMeld = c.meld; }
+  M.sfx.select(); render();
+}
+
+$('stock').onclick = () => { if (G.turn === ME && G.phase === 'draw') act(() => G.draw(ME)); };
+$('discard').onclick = () => { if (G.turn === ME && G.phase === 'draw' && G.discardPile.length) act(() => G.takeDiscard(ME)); };
+$('meldBtn').onclick = () => {
+  if (selected.size < 3) { M.toast(M.t('e_pickCards'), 'err'); return; }
+  if (act(() => G.meld(ME, [...selected]))) selected.clear();
+  render();
+};
+$('discardBtn').onclick = doDiscard;
+$('undoBtn').onclick = () => act(() => G.undoTake(ME));
+$('clearBtn').onclick = () => { selected.clear(); render(); };
+$('sortBtn').onclick = () => { sortMode = sortMode === 'suit' ? 'rank' : 'suit'; localStorage.setItem('majlis.hareeg.sort', sortMode); render(); };
+$('hintBtn').onclick = hint;
+$('scoreBtn').onclick = showScores;
+$('rulesBtn').onclick = () => M.modal(M.t('hRules'), [{ label: M.t('close'), value: 1 }]);
+$('setBtn').onclick = showSettings;
+$('newBtn').onclick = async () => { if (await M.modal(`<p>${M.t('confirmNew')}</p>`, [{ label: M.t('cancel'), value: false, cls: 'ghost' }, { label: M.t('newGame'), value: true }])) newGame(); };
+window.addEventListener('langchange', () => { clearCoach(); render(); });
+window.addEventListener('DOMContentLoaded', () => {
+  new ResizeObserver(() => { document.querySelector('.wrap').style.paddingBottom = $('me').offsetHeight + 6 + 'px'; }).observe($('me'));
+  newGame();
+  if (!localStorage.getItem('majlis.hareeg.seenRules')) { localStorage.setItem('majlis.hareeg.seenRules', '1'); M.modal(M.t('hRules'), [{ label: M.t('start'), value: 1 }]); }
+});
+</script>
+</body>
+</html>

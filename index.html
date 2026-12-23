@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كوتشينو</title>
+<meta name="claude:search" content="Kotchino (كوتشينو) is a home screen for two Sudanese card games, Hareeg and West, played against computer opponents. A dark walnut table with tan accents and live card previews, written in Sudanese Arabic with an English switch. Pick a game to start playing.">
+<meta name="description" content="حريق وويست — ألعاب كوتشينة سودانية ضد الكمبيوتر">
+<meta name="theme-color" content="#2b2216">
+<link rel="stylesheet" href="common.css">
+<style>
+  main { max-width: 1100px; margin: 0 auto; padding: 0 18px 40px; }
+  .skybox { position: relative; height: clamp(300px, 44vh, 420px); margin-bottom: 14px; }
+  #sky { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } #sky:active { cursor: grabbing; }
+  .hero { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 18px 15%; text-align: center; pointer-events: none; text-shadow: 0 2px 18px rgba(20,12,6,.75), 0 1px 3px rgba(20,12,6,.7); }
+  .strip { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .tile { display: flex; align-items: center; gap: 14px; text-align: start; min-height: 84px; padding: 14px 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .18s, border-color .18s; font-weight: 500; }
+  .tile:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line-strong); transform: translateY(-2px); }
+  .tile svg { width: 34px; height: 34px; flex: none; stroke: #e9c46a; fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .tile b { display: block; font-size: 18px; } .tile small { display: block; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  @media (max-width: 620px) { .strip { grid-template-columns: 1fr; gap: 10px; } }
+  .hero h1 { font-size: clamp(44px, 9vw, 76px); line-height: 1.1; margin: 0; color: #fff6e4; letter-spacing: -.02em; font-weight: 700; }
+  .hero p { color: #fbeed6; font-size: clamp(16px, 2.2vw, 19px); margin: 10px auto 0; max-width: 34em; line-height: 1.6; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+  .game {
+    display: flex; flex-direction: column; text-decoration: none; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+    transition: transform .18s ease, border-color .18s;
+  }
+  .game:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .game:hover .stage .card { transform: var(--t) translateY(-4px); }
+  .stage {
+    height: 210px; position: relative; display: flex; align-items: center; justify-content: center; direction: ltr;
+    background: radial-gradient(90% 90% at 50% 60%, #4a3a25, #2e2418); border-bottom: 1px solid var(--line);
+  }
+  .stage .card { --cw: 70px; --ch: 100px; transform: var(--t); transition: transform .25s ease; }
+  .run { display: flex; }
+  .run .card { --t: none; margin: 0 -12px; }
+  .trick { display: grid; grid-template-columns: repeat(3, 70px); grid-template-rows: repeat(3, 44px); }
+  .trick .card { --t: none; }
+  .trick .n { grid-column: 2; grid-row: 1 / span 2; }
+  .trick .w { grid-column: 1; grid-row: 2 / span 2; }
+  .trick .e { grid-column: 3; grid-row: 2 / span 2; }
+  .trick .s { grid-column: 2; grid-row: 3 / span 2; z-index: 2; box-shadow: 0 0 0 3px var(--accent-hi), 0 8px 18px rgba(0,0,0,.4); }
+  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .body h2 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
+  .body p { margin: 0; color: var(--ink); opacity: .86; line-height: 1.65; font-size: 16px; }
+  .meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; }
+  .foot .st { font-size: 14px; color: var(--muted); }
+  .play { background: var(--accent); color: var(--accent-ink); border-radius: var(--r); padding: 10px 18px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s; }
+  .game:hover .play { background: var(--accent-hi); }
+  .play svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+  [data-enter] { animation: enter .6s ease both; }
+  [data-enter="2"] { animation-delay: .08s; }
+  [data-enter="3"] { animation-delay: .16s; }
+  @keyframes enter { from { transform: translateY(14px); } }
+  footer { text-align: center; color: var(--muted); font-size: 14px; padding: 8px 16px 32px; }
+  @media (max-width: 520px) { .stage { height: 180px; } .stage .card { --cw: 58px; --ch: 83px; } .trick { grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 36px); } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="title"><span class="brand" data-i18n="brand"></span></div>
+  <div class="acts">
+    <button class="icon" id="soundBtn" data-i18n-title="sound"></button>
+    <button class="ghost small" id="langBtn" data-i18n="langBtn"></button>
+  </div>
+</header>
+<div class="skybox"><canvas id="sky" role="img" data-i18n-title="skyTip"></canvas>
+  <section class="hero" data-enter>
+    <h1 data-i18n="brand"></h1>
+    <p data-i18n="tagline"></p>
+  </section></div>
+<main>
+  <div class="strip" data-enter>
+    <a class="tile" href="west.html#daily"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.6l1 2h2l-1.6 1.4.6 2.2-2-1.2-2 1.2.6-2.2L9 14.6h2z"/></svg><span><b data-i18n="daily"></b><small id="dayStat"></small></span></a>
+    <button class="tile" data-act="cups2"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 4 1 5 3.4 5.4M17 5h3c0 4-1 5-3.4 5.4M12 14v4M8 20h8"/></svg><span><b data-i18n="cups"></b><small id="cupStat"></small></span></button>
+  </div>
+  <div class="games">
+    <a class="game" href="hareeg.html" data-enter="2">
+      <div class="stage"><div class="run" id="prevH"></div></div>
+      <div class="body">
+        <h2 data-i18n="hTitle"></h2>
+        <p data-i18n="hDesc"></p>
+        <div class="meta"><span class="badge" data-i18n="hTag1"></span><span class="badge" data-i18n="hTag2"></span></div>
+        <div class="foot"><span class="st" id="hStat"></span><span class="play"><span data-i18n="playH"></span><svg class="flip" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+      </div>
+    </a>
+    <a class="game" href="west.html" data-enter="3">
+      <div class="stage"><div class="trick" id="prevW"></div></div>
+      <div class="body">
+        <h2 data-i18n="wTitle"></h2>
+        <p data-i18n="wDesc"></p>
+        <div class="meta"><span class="badge" data-i18n="wTag1"></span><span class="badge" data-i18n="wTag2"></span></div>
+        <div class="foot"><span class="st" id="wStat"></span><span class="play"><span data-i18n="playW"></span><svg class="flip" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+      </div>
+    </a>
+  </div>
+</main>
+<footer data-i18n="foot"></footer>
+<script src="common.js"></script>
+<script src="deck.js"></script>
+<script src="fun.js"></script>
+<script>
+{
+  M.addStrings({
+    tagline: { ar: 'حريق وويست زي ما بتلعبوهم في البيت — ضد الكمبيوتر، في أي وقت وأي مكان.', en: 'Hareeg and West the way they’re played at home — against the computer, any time.' },
+    hTitle: { ar: 'حريق', en: 'Hareeg' },
+    hDesc: { ar: 'نزّل مجموعاتك وخلّص ورقك قبل الناس. لو نزّلت كلو مرة واحدة — حرقتهم!', en: 'Lay down your sets and runs and empty your hand first. Go out in one go and you burn the table.' },
+    hTag1: { ar: '2 لـ 4 لعّيبة', en: '2–4 players' }, hTag2: { ar: 'كوتشينتين وجوكرات', en: '2 decks + jokers' },
+    playH: { ar: 'ألعب حريق', en: 'Play Hareeg' },
+    wTitle: { ar: 'ويست', en: 'West' },
+    wDesc: { ar: 'إنت وشريكك ضد اتنين. اطلب لمّاتك، اختار الحكم، وجيب طلبك.', en: 'You and your partner against two. Bid your tricks, pick trump, make your bid.' },
+    wTag1: { ar: '4 لعّيبة، فريقين', en: '4 players, 2 teams' }, wTag2: { ar: 'طلب وحكم', en: 'Bidding & trump' },
+    playW: { ar: 'ألعب ويست', en: 'Play West' },
+    statLine: { ar: 'لعبت {p} · كسبت {w}', en: 'Played {p} · Won {w}' },
+    daily: { ar: 'تحدّي اليوم', en: 'Daily challenge' }, skyTip: { ar: 'اسحب الشمس عشان تغيّر الوقت', en: 'Drag across the sky to change the time of day' },
+    dayNew: { ar: 'نفس الورق لكل الناس. ورّينا شطارتك', en: 'Same cards for everyone. Show us what you can do' }, dayDone: { ar: 'لعبتو الليلة · أيام ورا بعض: {n}', en: 'Played today · days in a row: {n}' },
+    foot: { ar: 'شغّال في الموبايل والكمبيوتر · ما محتاج حساب', en: 'Works on phone and desktop · no account needed' },
+  });
+  const paint = () => {
+    const h = M.stats('hareeg'), w = M.stats('west');
+    document.getElementById('hStat').textContent = M.t('statLine', { p: h.played, w: h.won });
+    document.getElementById('wStat').textContent = M.t('statLine', { p: w.played, w: w.won });
+    const d = Fun.daily.today(); document.getElementById('dayStat').textContent = d ? M.t('dayDone', { n: d.streak }) : M.t('dayNew');
+    document.getElementById('cupStat').textContent = M.t('cupsHave', { n: Fun.cupN(), t: Fun.CUPS.length });
+    document.title = M.t('brand');
+  };
+  window.addEventListener('langchange', paint);
+  window.addEventListener('DOMContentLoaded', () => {
+    Fun.sky(document.getElementById('sky')); document.querySelector('[data-act="cups2"]').onclick = Fun.showCups;
+    const run = document.getElementById('prevH');
+    [{ r: 11, s: 'H' }, { r: 12, s: 'H' }, { j: true }, { r: 1, s: 'H' }].forEach((c, i) => run.appendChild(M.cardEl({ ...c, id: 'h' + i })));
+    const tr = document.getElementById('prevW');
+    [['n', { r: 13, s: 'S' }], ['w', { r: 9, s: 'S' }], ['e', { r: 4, s: 'S' }], ['s', { r: 1, s: 'S' }]].forEach(([cls, c], i) => {
+      const el = M.cardEl({ ...c, id: 'w' + i }); el.classList.add(cls); tr.appendChild(el);
+    });
+    paint();
+  });
+}
+</script>
+</body>
+</html>

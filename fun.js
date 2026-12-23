@@ -1,0 +1,356 @@
+/* كوتشينو — the surprises: talking players, live oud music, flying cards, fire, haboob, coffee, trophies, the Nile sky. */
+const Fun = (() => {
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { localStorage.setItem(k, JSON.stringify(v)); } };
+
+  M.addStrings({
+    cups: { ar: 'الكاسات', en: 'Trophies' }, cupNew: { ar: 'كاس جديد: {n}', en: 'New trophy: {n}' }, backNew: { ar: 'اتفتح ليك ضهر كوتشينة جديد: {n}', en: 'New card back unlocked: {n}' },
+    music: { ar: 'الموسيقى', en: 'Music' }, coffee: { ar: 'صبّ جبنة', en: 'Pour coffee' }, backs: { ar: 'ضهر الكوتشينة', en: 'Card back' },
+    needCups: { ar: 'داير {n} كاسات', en: 'Needs {n} trophies' }, cupsHave: { ar: 'عندك {n} من {t}', en: 'You have {n} of {t}' },
+  });
+
+  // ---------- the players: faces, moods, talk ----------
+  const LINES = {
+    start: [{ ar: 'يلا يا جماعة، اللعب بدا', en: "Come on people, let's play" }, { ar: 'الليلة ما في رحمة', en: 'No mercy tonight' }, { ar: 'ورقي سمح الليلة', en: 'My cards look lovely tonight' }],
+    down: [{ ar: 'نزلت ليكم! اللعب ولّع', en: "I'm down! Now it's on" }, { ar: 'بسم الله، ده نزولي', en: 'Here we go, this is my opening' }, { ar: 'شوفو الورق البيلمع ده', en: 'Look at these beauties' }],
+    youDown: [{ ar: 'لسّه بدري على الفرحة', en: 'Too early to celebrate' }, { ar: 'ما شاء الله، يدّك حارّة!', en: 'Your hand is on fire!' }],
+    take: [{ ar: 'تسلم! دي زاتا الورقة', en: "Thanks! That's the very card" }, { ar: 'في زول بيرمي ورقة زي دي؟', en: 'Who throws away a card like that?' }],
+    low: [{ ar: 'شامّين ريحة الحريق؟', en: 'Do you smell smoke?' }, { ar: 'ورقي بقى خفيف خفيف', en: 'My hand is getting light' }],
+    fear: [{ ar: 'ألحقونا! اللعبة حتنتهي', en: 'Help! This is about to end' }, { ar: 'أعملو حسابكم من الزول ده', en: 'Watch out for this one' }],
+    burn: [{ ar: 'حرييييق! ألحقو الموية!', en: 'FIRE! Get the water!' }],
+    burned: [{ ar: 'يا ساتر! اتحرقنا كلنا', en: "Oh no! We're all burned" }, { ar: 'ده ما لعب، ده حريق جد جد', en: "That's not a game, that's arson" }],
+    win: [{ ar: 'بالبساطة دي', en: 'Simple as that' }, { ar: 'ده اللعب الصاح', en: "That's how it's done" }],
+    lose: [{ ar: 'المرة الجاية إن شاء الله', en: 'Next time, God willing' }, { ar: 'الورق ما معانا الليلة', en: 'The cards hate us tonight' }],
+    joker: [{ ar: 'جوكر! منو البيرمي جوكر يا عالم؟', en: 'A joker! Who throws away a joker?' }],
+    swap: [{ ar: 'الجوكر رجع لأهلو', en: 'The joker comes home' }],
+    idle: [{ ar: 'يا زول، القهوة بردت!', en: 'Hey, the coffee is getting cold!' }, { ar: 'نجيب ليك مخدّة؟', en: 'Shall we bring you a pillow?' }, { ar: 'نعسنا والله…', en: "We're falling asleep here…" }, { ar: 'النيل زاتو وقف منتظرك', en: 'Even the Nile stopped to wait for you' }],
+    coffee: [{ ar: 'تسلم يدّك! جبنة مظبوطة', en: 'Bless your hands! Perfect coffee' }, { ar: 'الزنجبيل فيها عديل', en: 'Just the right ginger' }, { ar: 'دي بتردّ الروح', en: 'This brings me back to life' }],
+    haboob: [{ ar: 'هبوووب! غطّو الورق!', en: 'Haboob! Cover the cards!' }, { ar: 'قفّلو الشبابيك!', en: 'Close the windows!' }],
+    big: [{ ar: 'اللعب الكبير للكبار', en: 'Big bids for big players' }, { ar: 'الطلب ده عليّ أنا', en: 'This one is on me' }],
+    mate: [{ ar: 'تسلم يا شريكي!', en: 'Well played, partner!' }, { ar: 'كدة ولا بلاش', en: 'Now that is how we do it' }],
+    trump: [{ ar: 'حكمناها!', en: 'Trumped!' }, { ar: 'الحكم سيد الورق', en: 'Trump is king' }],
+    made: [{ ar: 'جبنا طلبنا!', en: 'We made it!' }], failed: [{ ar: 'وقعنا… حصل خير', en: 'We went down… oh well' }], kaboot: [{ ar: 'كبوووت!', en: 'KABOOT!' }],
+  };
+  const OWN = {
+    hamid: { big: [{ ar: 'أنا ما بخاف من الطلب العالي', en: "High bids don't scare me" }], low: [{ ar: 'أنا منتظر الحريق', en: "I'm waiting for the Hareeg" }] },
+    amna: { take: [{ ar: 'حسبتها صاح', en: 'I counted that right' }], win: [{ ar: 'كل شي بالحساب', en: 'It is all in the counting' }] },
+    babiker: { idle: [{ ar: 'خد راحتك يا ولدي، الصبر سمح', en: 'Take your time, patience is good' }], lose: [{ ar: 'اللعب بيجمعنا، والكسب ما مهم', en: 'We play to be together, winning is extra' }] },
+    awadiya: { coffee: [{ ar: 'شاي ولا جبنة، أنا ست الشغلة', en: 'Tea or coffee, I am the expert here' }], start: [{ ar: 'الشاي جاهز والورق جاهز', en: 'The tea is ready and so are the cards' }] },
+    mustafa: { win: [{ ar: 'قايلين شنو؟ صوّروني!', en: 'What did I say? Take my picture!' }], down: [{ ar: 'دي حركة محترفين', en: 'That was a pro move' }] },
+    noon: { win: [{ ar: 'هههه، معليش يا جماعة', en: 'Hehe, sorry everyone' }], take: [{ ar: 'شكراً يا حلوين', en: 'Thank you, sweethearts' }] },
+  };
+  let people = [], faces = [], lastTalk = 0;
+  function seatPeople(list) { // list[i] = person or null for you
+    people = list; faces = list.map(p => { if (!p) return null; const d = document.createElement('div'); d.className = 'pface'; d.innerHTML = Deck.portrait(p); return d; });
+    document.querySelectorAll('.say').forEach(e => e.remove());
+  }
+  const faceEl = i => faces[i];
+  function mood(i, m, ms = 2600) {
+    const f = faces[i] && faces[i].firstElementChild; if (!f) return;
+    f.dataset.mood = m; clearTimeout(f._t); if (ms) f._t = setTimeout(() => { f.dataset.mood = 'flat'; }, ms);
+  }
+  const moodAll = (m, except = [], ms) => faces.forEach((f, i) => f && !except.includes(i) && mood(i, m, ms));
+  function talk(kind, i, chance = 1) {
+    if (i == null || i < 0) { const c = people.map((p, k) => (p ? k : -1)).filter(k => k >= 0); i = rnd(c); }
+    const p = people[i], now = Date.now();
+    if (!p || Math.random() > chance || (chance < 1 && now - lastTalk < 4500)) return;
+    const own = (OWN[p.id] || {})[kind]; const l = rnd(own && Math.random() < .6 ? own : LINES[kind]);
+    lastTalk = now; say(i, M.nm(l));
+  }
+  function say(i, text) {
+    const f = faces[i]; if (!f || !f.isConnected) return;
+    document.querySelectorAll('.say').forEach(e => e.remove());
+    const r = f.getBoundingClientRect(), b = document.createElement('div');
+    b.className = 'say'; b.dir = M.getLang() === 'ar' ? 'rtl' : 'ltr'; b.textContent = text; document.body.appendChild(b);
+    const w = b.offsetWidth, cx = r.left + r.width / 2, x = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2));
+    b.style.left = x + 'px'; b.style.top = Math.max(64, r.bottom + 8) + 'px'; b.style.setProperty('--tail', Math.max(12, Math.min(w - 12, cx - x)) + 'px');
+    setTimeout(() => b.remove(), 3400);
+  }
+
+  // ---------- flying cards ----------
+  const flights = new Map(), forced = new Map(); let dealing = null;
+  const vis = el => el.closest('#hand,#table,#discard,#trick,#staged');
+  function snap() {
+    const m = new Map();
+    document.querySelectorAll('.card[data-id]').forEach(el => { const c = vis(el); if (c) m.set(el.dataset.id, { r: el.getBoundingClientRect(), c: c.id }); });
+    forced.forEach((r, id) => m.set(id, { r, c: 'drag' })); forced.clear();
+    return m;
+  }
+  function fly(prev, origin = new Map()) {
+    if (calm() || document.hidden) return;
+    let k = 0;
+    document.querySelectorAll('.card[data-id]').forEach(el => {
+      const c = vis(el); if (!c) return;
+      const id = el.dataset.id;
+      if (flights.has(id)) { el.style.visibility = 'hidden'; return; }
+      const to = el.getBoundingClientRect(); let from = prev.get(id), delay = 0;
+      if (!from) { const o = origin.get(+id) || (dealing && c.id === 'hand' ? dealing : null); if (!o) return; const r = o.getBoundingClientRect ? o.getBoundingClientRect() : o; if (!r.width) return; from = { r, c: 'x' }; if (o === dealing) delay = k++ * 38; }
+      const dx = from.r.left + from.r.width / 2 - to.left - to.width / 2, dy = from.r.top + from.r.height / 2 - to.top - to.height / 2;
+      if (Math.hypot(dx, dy) < 3) return;
+      if (from.c === c.id) { el.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }); return; }
+      launch(el, from.r, to, dx, dy, delay, id);
+    });
+    dealing = null;
+  }
+  function launch(el, r, to, dx, dy, delay, id) {
+    const g = el.cloneNode(true); g.removeAttribute('data-id');
+    g.className = el.className.replace(/selected|newcard|selectable|hint|glow/g, '') + ' flying';
+    Object.assign(g.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: to.height + 'px', visibility: 'visible' });
+    document.body.appendChild(g); if (id) { el.style.visibility = 'hidden'; flights.set(id, g); }
+    const k = Math.min(1.6, Math.max(.4, Math.min(r.width, 110) / to.width)), spin = Math.max(-14, Math.min(14, dx / 18));
+    const a = g.animate([
+      { transform: `translate(${dx}px,${dy}px) scale(${k}) rotate(${spin}deg)` },
+      { transform: `translate(${dx * .42}px,${dy * .42 - 34}px) scale(${(k + 1) / 2 + .1}) rotate(${spin * .5}deg)`, offset: .55 },
+      { transform: 'none' }], { duration: 380 + Math.min(180, Math.hypot(dx, dy) / 4), delay, easing: 'cubic-bezier(.3,.7,.25,1)', fill: 'backwards' });
+    const end = () => { g.remove(); if (id) { flights.delete(id); document.querySelectorAll(`.card[data-id="${id}"]`).forEach(e => { e.style.visibility = ''; }); } };
+    a.onfinish = a.oncancel = end; setTimeout(end, 1600 + delay);
+  }
+  function toss(fromEl, toEl, card) { // stock -> opponent (face down)
+    if (calm() || !fromEl || !toEl) return;
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect(); if (!a.width || !b.width) return;
+    const el = M.cardEl(card || null, { size: 'sm' }), to = { left: b.left + b.width / 2 - 21, top: b.top + b.height / 2 - 30, width: 42, height: 60 };
+    launch(el, a, to, a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2, 0, null);
+  }
+
+  // ---------- drag or flick a card; also handles tap and double tap ----------
+  let lastTap = { id: 0, t: 0 };
+  function handle(el, id, { tap, dbl, drop, near }) {
+    el.tabIndex = 0; el.setAttribute('role', 'button');
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } };
+    el.onpointerdown = e => {
+      if (e.button) return;
+      const x0 = e.clientX, y0 = e.clientY, r = el.getBoundingClientRect(); let g = null, hist = [[x0, y0, e.timeStamp]], rot = 0;
+      const move = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        const dx = ev.clientX - x0, dy = ev.clientY - y0;
+        if (!g && Math.hypot(dx, dy) > 9 && drop) {
+          g = el.cloneNode(true); g.removeAttribute('data-id'); g.className = el.className.replace(/selected|newcard/g, '') + ' flying held';
+          Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+          document.body.appendChild(g); el.style.opacity = .25; document.body.classList.add('dragging');
+        }
+        if (g) {
+          hist.push([ev.clientX, ev.clientY, ev.timeStamp]); if (hist.length > 6) hist.shift();
+          const h = hist[0], vx = (ev.clientX - h[0]) / Math.max(16, ev.timeStamp - h[2]); rot += (Math.max(-22, Math.min(22, vx * 16)) - rot) * .3;
+          g.style.transform = `translate(${dx}px,${dy}px) scale(1.12) rotate(${rot.toFixed(1)}deg)`; if (near) near(ev.clientX, ev.clientY);
+        }
+      };
+      const done = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        removeEventListener('pointermove', move); removeEventListener('pointerup', done); removeEventListener('pointercancel', done);
+        document.body.classList.remove('dragging'); if (near) near(-1, -1);
+        if (!g) {
+          if (ev.type === 'pointercancel') return;
+          const t = Date.now(); if (dbl && lastTap.id === id && t - lastTap.t < 340) { lastTap.id = 0; dbl(); } else { lastTap = { id, t }; tap(); }
+          return;
+        }
+        const h = hist[0], dt = Math.max(16, ev.timeStamp - h[2]), v = { vx: (ev.clientX - h[0]) / dt, vy: (ev.clientY - h[1]) / dt };
+        const gr = g.getBoundingClientRect(); forced.set(String(id), gr);
+        const ok = ev.type === 'pointerup' && drop(ev.clientX, ev.clientY, v); forced.delete(String(id));
+        if (ok) g.remove(); else { el.style.opacity = ''; const a = g.animate([{ transform: g.style.transform }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); a.onfinish = () => g.remove(); setTimeout(() => g.remove(), 400); }
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', done); addEventListener('pointercancel', done);
+    };
+  }
+  const over = (el, x, y, pad = 0) => { if (!el) return false; const r = el.getBoundingClientRect(); return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; };
+
+  // ---------- music: an oud (plucked-string physics) and a daluka drum, composed live in the Sudanese five-note scale ----------
+  const Music = (() => {
+    let on = localStorage.getItem('majlis.music') !== 'off', out = null, timer = 0, next = 0, step = 0, tension = .1, motif = [], bar = 0; const cache = new Map();
+    const SCALE = [0, 2, 4, 7, 9];
+    const hz = d => 146.83 * 2 ** ((SCALE[((d % 5) + 5) % 5] + 12 * Math.floor(d / 5)) / 12);
+    function pluck(f) {
+      const key = Math.round(f * 10); if (cache.has(key)) return cache.get(key);
+      const ac = M.actx(), sr = ac.sampleRate, n = Math.floor(sr * 1.5), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), N = Math.round(sr / f), line = new Float32Array(N);
+      let lp = 0; for (let i = 0; i < N; i++) { lp += (Math.random() * 2 - 1 - lp) * .55; line[i] = lp; }
+      for (let i = 0, k = 0; i < n; i++) { const j = (k + 1) % N; d[i] = line[k]; line[k] = (line[k] * .52 + line[j] * .48) * .9965; k = j; }
+      for (let i = 0; i < 900; i++) d[n - 1 - i] *= i / 900;
+      cache.set(key, b); return b;
+    }
+    function play(buf, t, v) { const ac = M.actx(), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = v; s.connect(g); g.connect(out); s.start(t); }
+    function drum(t, low, v) {
+      const ac = M.actx(), g = ac.createGain(); g.connect(out); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + (low ? .24 : .07));
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(low ? 130 : 420, t); o.frequency.exponentialRampToValueAtTime(low ? 58 : 260, t + .1); o.connect(g); o.start(t); o.stop(t + .26);
+    }
+    function compose() { // a two-bar idea: a wandering line that likes to come home
+      let d = rnd([0, 2, 3, 5]); motif = [];
+      for (let i = 0; i < 12; i++) { const w = [1, .22, .5, .85, .3, .5][i % 6]; if (Math.random() < w) { d = Math.max(-2, Math.min(9, d + rnd([-2, -1, -1, 0, 1, 1, 2]))); motif[i] = d; } }
+      motif[9] = rnd([0, 0, 3, 5]);
+    }
+    function tick() {
+      const ac = M.actx(); if (!ac || !out) return;
+      if (next < ac.currentTime) next = ac.currentTime + .05;
+      while (next < ac.currentTime + .25) {
+        const s = step % 12, len = 60 / (150 + tension * 62), phrase = Math.floor(step / 12) % 4, t = next + Math.random() * .006;
+        if (step % 48 === 0) compose();
+        let d = motif[s]; if (d != null) { if (phrase === 1 && s > 8) d += 1; if (phrase === 2) d += 2; const v = .3 + Math.random() * .1; play(pluck(hz(d)), t, v); if (s % 6 === 0) play(pluck(hz(d % 5 - 5)), t, .2); if (Math.random() < .1 + tension * .15) play(pluck(hz(d)), t + len / 2, v * .6); }
+        const beat = [1, 0, .45, .8, .5, 0][s % 6]; if (beat && bar > 1) drum(t, s % 3 === 0, beat * (.1 + tension * .28) * (s % 3 ? .55 : 1));
+        next += len; step++; if (step % 12 === 0) bar++;
+      }
+    }
+    function start() {
+      if (!on || !M.isSoundOn() || timer || document.hidden) return; const ac = M.actx(); if (!ac) return; ac.resume();
+      if (!out) { out = ac.createGain(); out.gain.value = .34; const dl = ac.createDelay(), fb = ac.createGain(); dl.delayTime.value = .19; fb.gain.value = .26; out.connect(ac.destination); out.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(ac.destination); }
+      timer = setInterval(tick, 90);
+    }
+    function stop() { clearInterval(timer); timer = 0; }
+    addEventListener('pointerdown', start); addEventListener('keydown', start);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : actx0() && start()));
+    addEventListener('soundchange', () => (M.isSoundOn() ? start() : stop()));
+    const actx0 = () => out;
+    return { set(v) { on = v; localStorage.setItem('majlis.music', v ? 'on' : 'off'); v ? start() : stop(); }, isOn: () => on, tension(x) { tension += (Math.max(0, Math.min(1, x)) - tension) * .5; }, playing: () => !!timer };
+  })();
+  function noise(dur, f0, f1, vol) {
+    const ac = M.isSoundOn() && M.actx(); if (!ac) return;
+    const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = .8;
+    f.frequency.setValueAtTime(f0, t); f.frequency.linearRampToValueAtTime(f1, t + dur * .5); f.frequency.linearRampToValueAtTime(f0, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .35); g.gain.linearRampToValueAtTime(0, t + dur); s.connect(f); f.connect(g); g.connect(ac.destination); s.start();
+  }
+
+  // ---------- full-screen effects ----------
+  function layer(ms, draw, z = 99) {
+    if (calm()) return;
+    const c = document.createElement('canvas'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight; c.className = 'fx'; c.style.zIndex = z; document.body.appendChild(c);
+    const t0 = performance.now(); let last = t0;
+    (function loop(t) { const p = (t - t0) / ms; if (p >= 1) { c.remove(); return; } draw(x, W, H, Math.max(0, p), Math.min(50, t - last)); last = t; requestAnimationFrame(loop); })(t0);
+    setTimeout(() => c.remove(), ms + 1500);
+  }
+  function fire() {
+    noise(4, 300, 900, .22);
+    const P = [], cols = ['255,236,170', '255,178,64', '240,96,36', '170,28,24'];
+    layer(4600, (x, W, H, p, dt) => {
+      x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+      const rise = Math.min(1, p * 4) * (p > .7 ? (1 - p) / .3 : 1);
+      const g = x.createLinearGradient(0, H, 0, H * .35); g.addColorStop(0, `rgba(232,86,42,${.5 * rise})`); g.addColorStop(1, 'rgba(232,86,42,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < W / 34 * rise; i++) P.push({ x: Math.random() * W, y: H + 20, r: 34 + Math.random() * 56, v: .3 + Math.random() * .55, a: 0, l: 480 + Math.random() * 760, s: Math.random() * 9, e: Math.random() < .12 });
+      for (let i = P.length; i--;) {
+        const q = P[i]; q.a += dt; const k = q.a / q.l; if (k >= 1) { P.splice(i, 1); continue; }
+        q.y -= q.v * dt * (q.e ? 1.5 : 1); q.x += Math.sin(q.a / 130 + q.s) * (q.e ? 2 : 1.1);
+        const r = q.e ? 2 : q.r * (1 - k * .8), c = cols[Math.min(3, Math.floor(k * 4))];
+        if (q.e) { x.fillStyle = `rgba(255,210,120,${1 - k})`; x.beginPath(); x.arc(q.x, q.y, r, 0, 7); x.fill(); continue; }
+        x.save(); x.translate(q.x, q.y); x.scale(.48, 1.7 - k * .5); const f = x.createRadialGradient(0, 0, 0, 0, 0, r); f.addColorStop(0, `rgba(${c},${.34 * (1 - k)})`); f.addColorStop(1, `rgba(${c},0)`); x.fillStyle = f; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.restore();
+      }
+    });
+  }
+  function haboob() {
+    noise(3.6, 260, 720, .3); cup('haboob'); talk('haboob'); moodAll('shock');
+    const G = [...Array(260)].map(() => [Math.random(), Math.random(), .4 + Math.random() * 1.6, Math.random() * 7]);
+    if (!calm()) document.body.classList.add('shaking'); setTimeout(() => document.body.classList.remove('shaking'), 3000);
+    layer(3800, (x, W, H, p) => {
+      x.clearRect(0, 0, W, H); const a = Math.sin(Math.PI * p) ** .7;
+      const front = (p * 2.4 - .5) * W, g = x.createLinearGradient(front - W * .9, 0, front + W * .25, 0); g.addColorStop(0, `rgba(150,96,44,${.72 * a})`); g.addColorStop(.72, `rgba(196,132,64,${.8 * a})`); g.addColorStop(1, 'rgba(214,160,92,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 7; i++) { const cx = front - i * W * .13 + Math.sin(p * 9 + i) * 30, cy = H * (.1 + i * .14), r = 90 + i * 26, b = x.createRadialGradient(cx, cy, 0, cx, cy, r * 1.7); b.addColorStop(0, `rgba(222,168,100,${.5 * a})`); b.addColorStop(1, 'rgba(222,168,100,0)'); x.fillStyle = b; x.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4); }
+      x.strokeStyle = `rgba(255,226,176,${.55 * a})`; for (const q of G) { const X = ((q[0] + p * 2.6 * q[2]) % 1.2) * W - 40, Y = q[1] * H + Math.sin(p * 16 + q[3]) * 14; if (X > front + W * .15) continue; x.lineWidth = q[2]; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + 16 * q[2], Y + 2); x.stroke(); }
+    });
+  }
+
+  // ---------- coffee ----------
+  const POT = '<svg viewBox="0 0 40 44"><path class="pf" d="M20 13C31 17 34 26 32 33C30 40 10 40 8 33C6 26 9 17 20 13Z"/><path class="pf" d="M17 14L16.5 4H23.5L23 14Z"/><path d="M24 7L34 3" stroke-width="3"/><path d="M10 20C2 20 2 31 9 31" fill="none" stroke-width="2.4"/><path d="M10 26h20M12 30l3 -3l3 3l3 -3l3 3l3 -3l2 2" stroke="#e9c46a" stroke-width="1.3" fill="none"/></svg>';
+  let lastCoffee = 0;
+  function coffee(btn) {
+    if (Date.now() - lastCoffee < 5000) return; lastCoffee = Date.now();
+    const n = store.get('majlis.coffee', 0) + 1; store.set('majlis.coffee', n); if (n >= 5) cup('coffee');
+    noise(1.1, 900, 2200, .1); moodAll('happy', [], 5000); talk('coffee');
+    if (calm()) return;
+    const a = btn.getBoundingClientRect();
+    faces.forEach((f, i) => {
+      if (!f || !f.isConnected) return; const b = f.getBoundingClientRect(), c = document.createElement('div'); c.className = 'cupfly'; c.innerHTML = '<i></i><i></i><i></i><b></b>';
+      c.style.left = b.right - 16 + 'px'; c.style.top = b.bottom - 26 + 'px'; document.body.appendChild(c);
+      c.animate([{ transform: `translate(${a.left - b.right + 16}px,${a.top - b.bottom + 26}px) scale(.4)` }, { transform: 'none' }], { duration: 700, delay: i * 120, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); setTimeout(() => c.remove(), 6000);
+    });
+  }
+
+  // ---------- trophies and card backs ----------
+  const CUPS = [
+    { id: 'firstH', ar: 'أول جولة', en: 'First round', d: { ar: 'اكسب جولة حريق', en: 'Win a round of Hareeg' } },
+    { id: 'firstW', ar: 'جبت طلبك', en: 'Bid made', d: { ar: 'جيب طلبك في الويست', en: 'Make your bid in West' } },
+    { id: 'champ', ar: 'البطل', en: 'Champion', d: { ar: 'اكسب لعبة كاملة', en: 'Win a full game' } },
+    { id: 'fire', ar: 'حريقة', en: 'Arsonist', d: { ar: 'خلّص ورقك كلو مرة واحدة (حريق)', en: 'Go out in one go (a Hareeg)' } },
+    { id: 'big', ar: 'نزول تقيل', en: 'Heavy opening', d: { ar: 'انزل بـ 80 نقطة ولا أكتر', en: 'Go down with 80+ points' } },
+    { id: 'swap', ar: 'صيّاد الجوكر', en: 'Joker hunter', d: { ar: 'شيل جوكر من الواطة', en: 'Swap a joker off the table' } },
+    { id: 'nt', ar: 'بدون حكم', en: 'No trump', d: { ar: 'جيب طلبك في الصن', en: 'Make a No Trump bid' } },
+    { id: 'kaboot', ar: 'كبوت', en: 'Kaboot', d: { ar: 'شيل الـ 13 لمّة كلهن', en: 'Take all 13 tricks' } },
+    { id: 'sharp', ar: 'عين الصقر', en: 'Falcon eye', d: { ar: 'العب دور ويست بدقّة 97% ولا أكتر', en: 'Play a West hand at 97%+ accuracy' } },
+    { id: 'master', ar: 'غلبت الأستاذ', en: 'Beat the Master', d: { ar: 'اكسب دور ويست في مستوى الأستاذ', en: 'Win a West hand on Master level' } },
+    { id: 'streak', ar: 'تلاتة أيام', en: 'Three days', d: { ar: 'العب تحدّي اليوم 3 أيام ورا بعض', en: 'Play the daily challenge 3 days in a row' } },
+    { id: 'coffee', ar: 'سيد الجبنة', en: 'Coffee host', d: { ar: 'صبّ جبنة للناس 5 مرات', en: 'Pour coffee 5 times' } },
+    { id: 'haboob', ar: 'زول هبوب', en: 'Storm survivor', d: { ar: 'العب في نص الهبوب', en: 'Play through a haboob' } },
+  ];
+  const cups = () => store.get('majlis.cups', {});
+  const cupN = () => Object.keys(cups()).length;
+  function cup(id) {
+    const c = cups(); if (c[id]) return; const before = Object.keys(c).length; c[id] = new Date().toISOString().slice(0, 10); store.set('majlis.cups', c);
+    const k = CUPS.find(x => x.id === id), b = Deck.BACKS.find(x => x.need === before + 1);
+    setTimeout(() => { M.toast(M.t('cupNew', { n: M.nm(k) }), 'cup'); M.sfx.win(); if (b) setTimeout(() => M.toast(M.t('backNew', { n: M.nm(b) }), 'cup'), 1200); }, 700);
+  }
+  function showCups() {
+    const c = cups(), n = cupN(); let cur = localStorage.getItem('majlis.back') || 'classic';
+    const list = CUPS.map(k => `<div class="cupi${c[k.id] ? ' got' : ''}"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 4 1 5 3.4 5.4M17 5h3c0 4-1 5-3.4 5.4M12 14v4M8 20h8"/></svg><div><b>${M.nm(k)}</b><span>${M.nm(k.d)}</span></div></div>`).join('');
+    const backs = Deck.BACKS.map(b => `<button class="bk" data-b="${b.id}" ${n < b.need ? 'disabled' : ''} aria-pressed="${b.id === cur}"><span data-back="${b.id}"><span class="card back"></span></span><small>${M.nm(b)}</small><small class="sub">${n < b.need ? M.t('needCups', { n: b.need }) : ''}</small></button>`).join('');
+    M.modal(`<h2>${M.t('cups')}</h2><p class="sub">${M.t('cupsHave', { n, t: CUPS.length })}</p><div class="cupl">${list}</div><h3>${M.t('backs')}</h3><div class="bks">${backs}</div>`, [{ label: M.t('close'), value: 1 }]);
+    document.querySelectorAll('.bk').forEach(b => { b.onclick = () => { localStorage.setItem('majlis.back', b.dataset.b); document.documentElement.dataset.back = b.dataset.b; document.querySelectorAll('.bk').forEach(o => o.setAttribute('aria-pressed', o === b)); M.sfx.select(); }; });
+  }
+
+  // ---------- the table light and the sky follow the real clock ----------
+  const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+  const part = h => (h < 5 || h >= 19.5 ? 'night' : h < 7.5 ? 'dawn' : h < 16.5 ? 'day' : 'dusk');
+  const lightUp = h => { document.documentElement.dataset.time = part(h); };
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const SKY = [[0, [9, 13, 34], [24, 30, 62]], [4.8, [18, 22, 54], [66, 48, 84]], [6, [70, 88, 140], [244, 158, 104]], [8, [84, 152, 200], [226, 218, 190]], [13, [58, 140, 202], [184, 216, 222]], [16.5, [84, 140, 184], [244, 206, 140]], [18.3, [92, 62, 106], [240, 118, 62]], [19.6, [28, 26, 62], [120, 60, 82]], [21, [10, 14, 38], [30, 32, 66]], [24, [9, 13, 34], [24, 30, 62]]];
+  function sky(cv, onHour) {
+    const x = cv.getContext('2d'); let h = hourNow(), W, H, px = 1, drag = false, raf = 0; const stars = [...Array(90)].map(() => [Math.random(), Math.random() * .62, Math.random() * 6, .5 + Math.random()]);
+    const size = () => { px = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * px; cv.height = H * px; draw(performance.now()); };
+    function draw(t) {
+      if (!W) return; x.setTransform(px, 0, 0, px, 0, 0);
+      let i = 1; while (SKY[i][0] < h) i++; const A = SKY[i - 1], B = SKY[i], k = (h - A[0]) / (B[0] - A[0]), top = mix(A[1], B[1], k), low = mix(A[2], B[2], k), rgb = (c, a = 1) => `rgba(${c},${a})`;
+      const hz = H * .72, night = Math.max(0, Math.min(1, h < 12 ? (6 - h) / 1.4 : (h - 18.4) / 1.4));
+      let g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, rgb(top)); g.addColorStop(1, rgb(low)); x.fillStyle = g; x.fillRect(0, 0, W, hz);
+      if (night) for (const s of stars) { x.fillStyle = `rgba(255,248,224,${night * (.45 + .4 * Math.sin(t / 700 + s[2]))})`; x.fillRect(s[0] * W, s[1] * hz, s[3] * 1.6, s[3] * 1.6); }
+      const arc = (f, r, c) => { const X = W * (.06 + .88 * f), Y = hz - Math.sin(Math.PI * f) * hz * .8; g = x.createRadialGradient(X, Y, 0, X, Y, r * 5); g.addColorStop(0, `rgba(${c},.55)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, W, hz); x.fillStyle = rgb(c); x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); return X; };
+      const day = h > 5.4 && h < 18.8; let sx;
+      x.save(); x.beginPath(); x.rect(0, 0, W, hz); x.clip();
+      if (day) sx = arc((h - 5.4) / 13.4, 22, h < 7.4 || h > 16.8 ? '255,196,120' : '255,240,196'); else { const f = ((h + 24 - 18.8) % 24) / 10.6; sx = arc(f, 15, '236,232,214'); const Y = hz - Math.sin(Math.PI * f) * hz * .8; x.fillStyle = rgb(mix(top, low, .3)); x.beginPath(); x.arc(sx + 7, Y - 4, 13, 0, 7); x.fill(); }
+      x.restore();
+      const land = mix(mix(low, [122, 82, 44], .55), [14, 12, 20], night * .72 + .08), dark = mix(land, [20, 12, 10], .45);
+      x.fillStyle = rgb(mix(land, low, .35)); x.beginPath(); x.moveTo(0, hz); for (let X = 0; X <= W; X += 12) x.lineTo(X, hz - 14 - Math.sin(X / 97) * 9 - Math.sin(X / 41 + 2) * 4); x.lineTo(W, hz); x.fill();
+      [[.09, 44], [.145, 66], [.21, 52], [.265, 34], [.77, 40], [.83, 60], [.89, 46]].forEach(([f, s]) => { const X = f * W, k2 = Math.min(1, W / 760) * .35 + .65, a = s * k2, w = a * .44, b = hz - 6, lit = sx < X; // the steep pyramids of Meroe
+        x.fillStyle = rgb(lit ? land : dark); x.beginPath(); x.moveTo(X, b - a); x.lineTo(X - w, b); x.lineTo(X + w * .25, b); x.fill(); x.fillStyle = rgb(lit ? dark : land); x.beginPath(); x.moveTo(X, b - a); x.lineTo(X + w * .25, b); x.lineTo(X + w, b); x.fill(); x.fillStyle = rgb(dark); x.fillRect(X - w * .34, b - a * .17, w * .3, a * .17); });
+      x.fillStyle = rgb(land); x.fillRect(0, hz - 7, W, 8);
+      g = x.createLinearGradient(0, hz, 0, H); g.addColorStop(0, rgb(mix(low, [30, 60, 80], .35))); g.addColorStop(1, rgb(mix(top, [12, 26, 38], .6))); x.fillStyle = g; x.fillRect(0, hz, W, H - hz);
+      for (let j = 0; j < 26; j++) { const Y = hz + 4 + (j / 26) ** 1.5 * (H - hz), sp = 8 + j * 3.2, w = 14 + 26 * Math.abs(Math.sin(t / 900 + j * 1.7)); x.fillStyle = `rgba(255,236,190,${(day ? .34 : .2) * (1 - j / 32)})`; x.fillRect(sx - w / 2 + Math.sin(t / 1100 + j * 2.1) * sp, Y, w, 1.6); }
+      const bx = ((t / 190) % (W + 160)) - 80, by = hz + (H - hz) * .42 + Math.sin(t / 1300) * 1.6; // felucca
+      x.save(); x.translate(bx, by); x.rotate(Math.sin(t / 1500) * .02); x.fillStyle = rgb(mix([250, 240, 214], low, .25 + night * .35)); x.beginPath(); x.moveTo(-6, -6); x.quadraticCurveTo(16, -30, 26, -62); x.quadraticCurveTo(34, -30, 26, -6); x.fill(); x.strokeStyle = rgb(dark); x.lineWidth = 2; x.beginPath(); x.moveTo(6, 0); x.lineTo(6, -34); x.moveTo(-8, -4); x.lineTo(27, -64); x.stroke(); x.fillStyle = rgb(mix(dark, [40, 20, 12], .6)); x.beginPath(); x.moveTo(-32, -7); x.quadraticCurveTo(0, 14, 40, -9); x.quadraticCurveTo(4, 0, -32, -7); x.fill(); x.restore();
+      g = x.createLinearGradient(0, H * .82, 0, H); g.addColorStop(0, 'rgba(43,34,22,0)'); g.addColorStop(1, '#2b2216'); x.fillStyle = g; x.fillRect(0, H * .82, W, H);
+    }
+    const loop = t => { draw(t); raf = requestAnimationFrame(loop); };
+    const setH = e => { const r = cv.getBoundingClientRect(); h = Math.max(.01, Math.min(23.99, (e.clientX - r.left) / r.width * 24)); lightUp(h); if (onHour) onHour(h); if (calm()) draw(0); };
+    cv.onpointerdown = e => { drag = true; cv.setPointerCapture(e.pointerId); setH(e); }; cv.onpointermove = e => drag && setH(e); cv.onpointerup = cv.onpointercancel = () => { drag = false; };
+    new ResizeObserver(size).observe(cv); size(); if (!calm()) raf = requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden && !calm()) raf = requestAnimationFrame(loop); });
+    return { set(v) { h = v; lightUp(v); draw(performance.now()); } };
+  }
+
+  // ---------- daily challenge ----------
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function rng(text) { let a = 2166136261; for (const c of text) a = Math.imul(a ^ c.charCodeAt(0), 16777619); return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const daily = {
+    today: () => { const d = store.get('majlis.daily', {}); return d.date === dayKey() ? d : null; },
+    streak: () => { const d = store.get('majlis.daily', {}), y = new Date(); y.setDate(y.getDate() - 1); return d.date === dayKey() || d.date === dayKey(y) ? d.streak : 0; },
+    save(r) { if (daily.today()) return daily.today(); const v = { ...r, date: dayKey(), streak: daily.streak() + 1 }; store.set('majlis.daily', v); if (v.streak >= 3) cup('streak'); return v; },
+  };
+
+  // ---------- "you're taking your time" ----------
+  let idleT = 0;
+  function idle(mine) { clearTimeout(idleT); if (mine) idleT = setTimeout(() => { talk('idle'); idleT = setTimeout(() => talk('idle'), 45000); }, 26000); }
+
+  function init() {
+    const n = cupN(), b = Deck.BACKS.find(k => k.id === localStorage.getItem('majlis.back')); document.documentElement.dataset.back = b && n >= b.need ? b.id : 'classic';
+    lightUp(hourNow());
+    document.querySelectorAll('[data-act="music"]').forEach(el => { const p = () => { el.textContent = M.t('music') + ': ' + (Music.isOn() ? '✓' : '✕'); }; p(); el.onclick = () => { Music.set(!Music.isOn()); p(); }; addEventListener('langchange', p); });
+    document.querySelectorAll('[data-act="cups"]').forEach(el => { el.onclick = showCups; });
+    document.querySelectorAll('.jabana').forEach(el => { el.insertAdjacentHTML('afterbegin', POT); el.onclick = () => coffee(el); });
+  }
+  addEventListener('DOMContentLoaded', init);
+  return { seatPeople, faceEl, mood, moodAll, talk, say, snap, fly, toss, handle, over, dealFrom: el => { dealing = el; }, music: Music, fire, haboob, coffee, cup, cups, cupN, CUPS, showCups, sky, hourNow, daily, dayKey, rng, idle, store };
+})();

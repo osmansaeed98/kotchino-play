@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2216">
+<title>ويست · كوتشينو</title>
+<meta name="claude:search" content="West, part of Kotchino, is a Sudanese partnership trick-taking card game with bidding and trumps, similar to whist or tarneeb. You and a computer partner play against two computer opponents. Sudanese Arabic and English, dark walnut table.">
+<link rel="stylesheet" href="common.css">
+<style>
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; min-height: calc(100vh - 56px); }
+  #info { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: stretch; }
+  #info .panel { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 100px; padding: 6px 12px; }
+  #info .lbl { font-size: 13px; color: var(--muted); }
+  #info .val { font-size: 22px; font-weight: 800; }
+  #info .val.gold { color: var(--accent-hi); }
+  .trumpSym { font-size: 26px; }
+  .trumpSym.red { color: #f06a5a; }
+  #board {
+    flex: 1; position: relative; direction: ltr; min-height: 380px;
+    display: grid; grid-template-columns: 1fr 2.2fr 1fr; grid-template-rows: auto 1fr auto; gap: 6px;
+  }
+  .seat { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: center; }
+  .seat .nm { font-weight: 600; font-size: 15px; padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
+  .seat .nm.on, #meRow .nm.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .dl { font-size: 11px; font-weight: 600; border: 1px solid currentColor; border-radius: 6px; padding: 0 5px; margin-inline: 6px; opacity: .8; }
+  .seat .nm .tm { font-size: 12px; opacity: .75; font-weight: 500; }
+  .seat .backs { display: flex; }
+  .seat .backs .card { margin-left: -20px; }
+  .seat .backs .card:first-child { margin-left: 0; }
+  .seat.side .backs { flex-direction: column; }
+  .seat.side .backs .card { margin-left: 0; margin-top: -30px; }
+  .seat.side .backs .card:first-child { margin-top: 0; }
+  #sTop { grid-column: 2; grid-row: 1; }
+  #sLeft { grid-column: 1; grid-row: 2; }
+  #sRight { grid-column: 3; grid-row: 2; }
+  .bubble { background: var(--paper); color: var(--card-ink); border-radius: 12px; padding: 3px 10px; font-size: 13px; font-weight: 700; min-height: 22px; }
+  .bubble:empty { visibility: hidden; }
+  #center { grid-column: 2; grid-row: 2; position: relative; border-radius: 50%; background: radial-gradient(rgba(214,190,162,.10), transparent 70%); border: 1px solid rgba(214,190,162,.08); min-height: 260px; }
+  .tc { position: absolute; transition: all .35s ease; }
+  .tc.p0 { left: 50%; bottom: 4%; transform: translateX(-50%); }
+  .tc.p2 { left: 50%; top: 4%; transform: translateX(-50%); }
+  .tc.p1 { right: 8%; top: 50%; transform: translateY(-50%); }
+  .tc.p3 { left: 8%; top: 50%; transform: translateY(-50%); }
+  .tc.win .card { box-shadow: 0 0 0 3px var(--accent-hi), 0 0 20px rgba(214,190,162,.8); }
+  .tc.gone { opacity: 0; }
+  #overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5; }
+  #overlay:empty { display: none; }
+  .choose { background: rgba(43,34,22,.97); border: 1px solid var(--line-strong); box-shadow: 0 18px 40px rgba(0,0,0,.45); border-radius: 16px; padding: 12px 14px; text-align: center; max-width: 340px; }
+  .choose h3 { margin: 0 0 10px; color: var(--accent-hi); font-size: 17px; line-height: 1.4; }
+  .choose .grid { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .choose .grid button { min-width: 46px; }
+  .choose .suitBtn { font-size: 24px; padding: 4px 14px; background: var(--paper); color: var(--card-ink); }
+  .choose .suitBtn.red { color: var(--red); }
+  .choose .sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  #bottom { position: sticky; bottom: 0; z-index: 8; background: linear-gradient(transparent, rgba(24,18,11,.92) 35%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #hand { display: flex; justify-content: safe center; direction: ltr; padding-top: 20px; max-width: 100%; overflow-x: auto; }
+  #hand .card { margin-left: calc(var(--cw) * -0.3); }
+  #hand .card:first-child { margin-left: 0; }
+  @media (max-width: 760px) { #hand .card { margin-left: calc(var(--cw) * -0.42); } }
+  .merow { display: flex; gap: 10px; align-items: center; }
+  #coach:not(:empty) { font-size: 15px; font-weight: 600; line-height: 1.5; color: #dfeecb; background: #2f3324; border-inline-start: 3px solid var(--good); padding: 6px 12px; max-width: 560px; }
+  .meter { display: block; width: 100%; height: 6px; border-radius: 4px; margin-top: 5px; background: rgba(236,232,222,.16); position: relative; overflow: hidden; }
+  .meter::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--p); background: var(--good); transition: width .4s; }
+  #center.dropin { background: radial-gradient(rgba(169,191,140,.3), transparent 70%); }
+  #hand .card { touch-action: pan-x; }
+  .accbar b { font-size: 20px; } .rv { display: flex; gap: 14px; align-items: center; margin: 10px 0; } .rv p { margin: 0; flex: 1; }
+  .rvc { display: flex; direction: ltr; align-items: center; gap: 6px; } .rvc > svg { width: 20px; height: 20px; stroke: var(--muted); fill: none; stroke-width: 2; } .rvc .ok .card { box-shadow: 0 0 0 2px var(--good); }
+  .copybox { width: 100%; font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px; }
+  #meRow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  #meRow .nm { font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+  @media (max-width: 760px) { #board { grid-template-columns: 64px 1fr 64px; } #info .panel { min-width: 0; flex: 1 1 28%; padding: 4px 6px; } #info .val { font-size: 18px; } .seat .nm .tm { display: none; } .seat.side .nm { padding: 4px 8px; font-size: 14px; text-align: center; } .seat.side .dl { display: block; margin: 0; border: 0; padding: 0; } #center { min-height: 170px; } #board { min-height: 260px; } .seat.side .backs .card { margin-top: -22px; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="back" href="index.html" data-i18n-title="back"></a>
+  <div class="title"><a class="brand" href="index.html" data-i18n="brand"></a><span class="game" data-i18n="wTitle"></span><small id="handInfo"></small></div>
+  <div class="acts">
+    <button class="ghost small" id="hintBtn" data-i18n="hint"></button>
+    <button class="icon hide-sm" id="soundBtn" data-i18n-title="sound"></button>
+    <button class="ghost small hide-sm" id="langBtn" data-i18n="langBtn"></button>
+    <button class="icon" id="menuBtn" data-i18n-title="menu" aria-controls="menu"></button>
+    <div class="menu" id="menu" hidden>
+      <button id="lastBtn" data-i18n="lastTrick"></button>
+      <button id="scoreBtn" data-i18n="scores"></button>
+      <button id="rulesBtn" data-i18n="rules"></button>
+      <button id="setBtn" data-i18n="settings"></button>
+      <button data-act="lang" data-i18n="langBtn"></button>
+      <button data-act="sound" data-i18n="sound"></button>
+      <button data-act="music"></button>
+      <button data-act="cups" data-i18n="cups"></button>
+      <button id="dailyBtn" data-i18n="daily"></button>
+      <hr>
+      <button id="newBtn" data-i18n="newGame"></button>
+    </div>
+  </div>
+</header>
+<div class="wrap">
+  <div id="info"></div>
+  <div id="board">
+    <div class="seat" id="sTop"></div>
+    <div class="seat side" id="sLeft"></div>
+    <div id="center"><div id="trick"></div></div>
+    <div id="overlay"></div>
+    <div class="seat side" id="sRight"></div>
+  </div>
+  <div id="bottom">
+    <div id="coach" aria-live="polite"></div>
+    <div class="merow"><div id="meRow"></div><button class="ghost small jabana" data-i18n-title="coffee"></button></div>
+    <div id="hand"></div>
+  </div>
+</div>
+<script src="common.js"></script>
+<script src="deck.js"></script>
+<script src="fun.js"></script>
+<script src="west-engine.js"></script>
+<script>
+M.addStrings({
+  wTitle: { ar: 'ويست', en: 'West' },
+  scores: { ar: 'النتيجة', en: 'Scores' },
+  lastTrick: { ar: 'آخر لمّة', en: 'Last trick' },
+  handN: { ar: 'الدور {n} · لـ {t}', en: 'Hand {n} · to {t}' },
+  daily: { ar: 'تحدّي اليوم', en: 'Daily challenge' }, practice: { ar: 'تمرين: نفس الورق', en: 'Practice: same cards' },
+  waiting_f: { ar: '{name} بتلعب…', en: "{name}'s turn…" }, opp_f: { ar: 'خصم', en: 'Opponent' }, partnerLbl_f: { ar: 'شريكتك', en: 'Partner' },
+  wonBid_f: { ar: '{name} شالت الطلب بـ {n}', en: '{name} won the bid with {n}' }, wonBid_y: { ar: 'شلت الطلب بـ {n}', en: 'You won the bid with {n}' },
+  forced_f: { ar: 'الكل قالوا باس — الموزّعة {name} مجبورة على 7', en: 'Everyone passed — dealer {name} must play 7' }, forced_y: { ar: 'الكل قالوا باس — إنت الموزّع ومجبور على 7', en: 'Everyone passed — you dealt, so you must play 7' },
+  chance: { ar: 'فرصة الطلب', en: 'Bid chance' },
+  k_bid: { ar: 'فرصتكم {pct}% تجيبو {n} لو الحكم {s}. {do}', en: '{pct}% chance to make {n} with {s} as trump. {do}' },
+  k_go: { ar: 'أطلب!', en: 'Bid it!' }, k_pass: { ar: 'الأحسن باس.', en: 'Better to pass.' }, k_must: { ar: 'اختارو!', en: 'Pick it!' },
+  k_play: { ar: 'العب {card}: {why}', en: 'Play {card}: {why}' },
+  k_only: { ar: 'ما عندك غيرها', en: "it's your only legal card" }, k_same: { ar: 'كل أوراقك واحد هنا، ما بتفرق', en: 'your cards are all worth the same here' },
+  k_top: { ar: 'أكبر ورقة باقية في شكلها', en: 'the highest card left in its suit' }, k_trump: { ar: 'احكم وشيل اللمّة', en: 'trump it and take the trick' }, k_draw: { ar: 'طلّع الحكم من يدهم', en: 'pull their trumps out' },
+  k_mate: { ar: 'اللمّة ماشة لشريكك، وفّر ورقك الكبير', en: 'your partner is winning, save your big cards' }, k_win: { ar: 'بتشيل بيها اللمّة بأرخص ورقة', en: 'it wins the trick cheaply' }, k_low: { ar: 'ما بتشيلها، فارمي حاجة ما بتحتاجها', en: "you can't win this one, so throw something small" }, k_lead: { ar: 'أحسن بداية حسب التجارب', en: 'the best lead in my test games' },
+  rev: { ar: 'مراجعة لعبك', en: 'Your play, reviewed' }, revAcc: { ar: 'دقّتك {n}%', en: 'Accuracy {n}%' },
+  revBad: { ar: 'اللمّة {t}: لعبت دي، والأحسن كانت التانية (فرق النقاط حوالي {d})', en: 'Trick {t}: you played the first, the second was better (about {d} points)' }, revGood: { ar: 'ولا غلطة كبيرة. لعب نضيف!', en: 'No big mistakes. Clean play!' }, revNote: { ar: 'المراجعة بتجرّب 160 توزيعة محتملة، بدون ما تشوف ورق الناس.', en: 'The review tries 160 possible deals, without peeking at anyone’s cards.' },
+  replay: { ar: 'العب نفس الورق تاني', en: 'Replay these cards' }, replayRes: { ar: 'أول مرة: {a} لمّة. المرة دي: {b}. النتيجة الأصلية ما بتتغيّر.', en: 'First time: {a} tricks. This time: {b}. The real score stays the same.' },
+  dayNote: { ar: 'نفس الورق لكل الناس الليلة، ومرة واحدة بس.', en: 'Everyone gets the same cards today, one try only.' }, dayDone: { ar: 'لعبت تحدّي الليلة. ورق جديد بكرة!', en: "You've played today's challenge. New cards tomorrow!" }, dayRes: { ar: 'نتيجتكم: {d} نقطة، {t} لمّة', en: 'Your result: {d} points, {t} tricks' }, streak: { ar: 'أيام ورا بعض: {n}', en: 'Days in a row: {n}' },
+  share: { ar: 'انسخ النتيجة', en: 'Copy result' }, copied: { ar: 'اتنسخت، أرسلها لأصحابك', en: 'Copied, send it to your friends' }, free: { ar: 'لعبة عادية', en: 'Normal game' },
+  us: { ar: 'نحنا', en: 'Us' },
+  them: { ar: 'هم', en: 'Them' },
+  dealer: { ar: 'موزّع', en: 'Dealer' },
+  partnerLbl: { ar: 'شريكك', en: 'Partner' },
+  opp: { ar: 'خصم', en: 'Opponent' },
+  bidLbl: { ar: 'الطلب', en: 'Bid' },
+  trumpLbl: { ar: 'الحكم', en: 'Trump' },
+  tricksLbl: { ar: 'اللمّات نحنا / هم', en: 'Tricks us / them' },
+  target: { ar: 'الهدف', en: 'Target' },
+  nt: { ar: 'صن', en: 'NT' },
+  pass: { ar: 'باس', en: 'Pass' },
+  yourBid: { ar: 'طلبك كم؟ (اللمّات البتجيبها إنت وشريكك)', en: 'Your bid? (tricks you and your partner will take)' },
+  chooseTrump: { ar: 'اختار الحكم', en: 'Choose trump' },
+  ntNote: { ar: 'صن يعني بدون حكم، والنقاط دبل', en: 'No trump = points doubled' },
+  yourTurn: { ar: 'دورك — العب ورقة', en: 'Your turn — play a card' },
+  waiting: { ar: '{name} بلعب…', en: "{name}'s turn…" },
+  forced: { ar: 'الكل قالوا باس — الموزّع {name} مجبور على 7', en: 'Everyone passed — dealer {name} must play 7' },
+  wonBid: { ar: '{name} شال الطلب بـ {n}', en: '{name} won the bid with {n}' },
+  e_mustFollow: { ar: 'لازم تلعب من نفس الشكل', en: 'You must follow suit' },
+  e_notYourTurn: { ar: 'ما دورك يا زول', en: "It's not your turn" },
+  made: { ar: '{team} جابوا طلبهم ({t} من {n})', en: '{team} made it ({t} of {n})' },
+  failed: { ar: '{team} وقعوا ({t} من {n})', en: '{team} went down ({t} of {n})' },
+  kaboot: { ar: 'كبوت! شالوا الـ 13 لمّة كلهن', en: 'Kaboot! All 13 tricks' },
+  usTeam: { ar: 'إنت وشريكك', en: 'You & partner' },
+  themTeam: { ar: 'الخصوم', en: 'Opponents' },
+  thisHand: { ar: 'الدور ده', en: 'This hand' },
+  total: { ar: 'المجموع', en: 'Total' },
+  nextHand: { ar: 'الدور الجاي', en: 'Next hand' },
+  youWin: { ar: 'كسبتو اللعبة! مبروك', en: 'You won the game!' },
+  youLose: { ar: 'خسرتو المرة دي — المرة الجاية إن شاء الله', en: 'You lost the game — better luck next time' },
+  playAgain: { ar: 'نلعب تاني', en: 'Play again' },
+  noLast: { ar: 'لسّه ما في لمّة', en: 'No previous trick yet' },
+  wonBy: { ar: 'شالها {name}', en: 'Won by {name}' }, wonBy_f: { ar: 'شالتها {name}', en: 'Won by {name}' }, wonBy_y: { ar: 'إنت شلتها', en: 'You won it' },
+  confirmNew: { ar: 'داير تبدأ لعبة جديدة؟ اللعبة دي حتضيع.', en: 'Start a new game? The current game will be lost.' },
+  saveNew: { ar: 'احفظ وابدأ من جديد', en: 'Save & start new game' },
+  targetSet: { ar: 'نقاط الكسب', en: 'Points to win' },
+  level: { ar: 'الصعوبة', en: 'Difficulty' },
+  handCol: { ar: 'الدور', en: 'Hand' },
+  wRules: { ar: `<h2>قوانين الويست</h2>
+<p>لعبة لمّات بالشراكة: أربعة لعّيبة، إنت وشريكك (الفوق) ضد اتنين. كوتشينة واحدة 52 ورقة، كل زول 13 ورقة. اللعب ماشي عكس الساعة (لليمين).</p>
+<h3>الطلب</h3><p>كل زول بيطلب كم لمّة حيجيبها هو وشريكه: من 7 لـ 13، ولا بيقول «باس». كل طلب لازم يكون أعلى من القبلو. الزول القال باس بيطلع من الطلب. لو الكل قالوا باس، الموزّع مجبور على 7.</p>
+<h3>الحكم</h3><p>صاحب أعلى طلب بيختار الحكم (شكل بيغلب كل الأشكال) ولا «صن» يعني بدون حكم — والصن نقاطو دبل.</p>
+<h3>اللعب</h3><p>صاحب الطلب بيبدأ أول لمّة. لازم تلعب من نفس الشكل لو عندك. لو ما عندك، بتقدر تحكم ولا ترمي أي ورقة. أكبر حكم بيشيل اللمّة، ولو ما في حكم أكبر ورقة من الشكل الأول. الآص أكبر ورقة.</p>
+<h3>النقاط</h3><ul><li>لو الفريق جاب طلبو: بياخد عدد لمّاتو (دبل في الصن).</li><li>لو وقع: بينخصم منو رقم الطلب، والخصوم بياخدوا لمّاتهم.</li><li>كبوت (الـ 13 لمّة كلهن): 26 نقطة.</li></ul>
+<h3>منو البكسب؟</h3><p>أول فريق يوصل 31 نقطة (بتقدر تغيّرها من الإعدادات) بيكسب.</p>
+<p class="sub">قوانين الويست بتختلف من بيت لبيت؛ دي النسخة المشهورة وبتقدر تعدّلها.</p>`,
+  en: `<h2>West rules</h2>
+<p>A partnership trick-taking game: 4 players, you and your partner (top) against two opponents. One 52-card deck, 13 cards each. Play goes counter-clockwise (to the right).</p>
+<h3>Bidding</h3><p>Each player bids how many tricks they and their partner will take: 7 to 13, or "Pass". Each bid must beat the last one. Once you pass you're out of the bidding. If everyone passes, the dealer must play 7.</p>
+<h3>Trump</h3><p>The highest bidder picks the trump suit (beats all other suits) or "No trump" — which scores double.</p>
+<h3>Play</h3><p>The bid winner leads the first trick. You must follow suit if you can. If you can't, you may trump or throw any card. Highest trump wins the trick, otherwise the highest card of the suit led. Ace is high.</p>
+<h3>Scoring</h3><ul><li>Bidding team makes its bid: scores the tricks it took (×2 in No trump).</li><li>Fails: loses the bid amount, and the opponents score their tricks.</li><li>Kaboot (all 13 tricks): 26 points.</li></ul>
+<h3>Winning</h3><p>First team to 31 points (changeable in Settings) wins.</p>
+<p class="sub">West house rules vary from family to family; this is a common version and can be tuned.</p>` },
+});
+
+const DEFAULTS = { target: 31, level: 'normal', speed: 'normal' };
+let S = M.loadSettings('west', DEFAULTS);
+let G = null, names = [], bubbles = ['', '', '', ''], hintId = null, botToken = 0;
+let coachMsg = '', chance = null, chanceKey = '', think = null, review = [], firstTry = null, day = false, origin = new Map(), after = [];
+const ME = 0;
+const SPEED = { slow: 1200, normal: 700, fast: 300 };
+const $ = id => document.getElementById(id);
+const pname = i => (i === ME ? M.t('you') : M.nm(names[i]));
+const suitHtml = s => s === 'NT' ? `<span class="trumpSym">${M.t('nt')}</span>` : `<span class="trumpSym">${Deck.suitSvg(s, 24)}</span>`;
+const who = i => (i === ME ? 'you' : names[i]);
+const suitTxt = s => s === 'NT' ? M.t('nt') : M.SYM[s];
+
+function newGame(daily = false) {
+  botToken++; day = daily;
+  const key = Fun.dayKey(), r = daily ? Fun.rng('kotchino-' + key) : Math.random, crew = [...Deck.PEOPLE];
+  for (let i = crew.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [crew[i], crew[j]] = [crew[j], crew[i]]; }
+  names = [null, ...crew.slice(0, 3)];
+  Fun.seatPeople(names);
+  G = new WestEngine.WestGame({ target: daily ? 999 : +S.target, level: daily ? 'normal' : S.level, bold: names.map(n => (n ? n.bold * .7 : 0)), rng: daily ? r : undefined });
+  G.on(onEvent); firstTry = null;
+  if (!daily && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  startHand();
+}
+function openDaily() {
+  const d = Fun.daily.today();
+  if (d) return dayResult(d);
+  newGame(true); M.toast(M.t('dayNote'), 'cup');
+}
+function startHand(replay = false) {
+  bubbles = ['', '', '', '']; clearCoach(); review = []; think = null; chance = null; chanceKey = '';
+  G.newHand(replay);
+  M.sfx.draw();
+  Fun.dealFrom(Fun.faceEl(G.dealer) || $('center'));
+  render();
+  if (!replay) setTimeout(() => Fun.talk('start', -1, .8), 900);
+  runBots();
+}
+function clearCoach() { hintId = null; coachMsg = ''; }
+function onEvent(ev) {
+  const bot = ev.p != null && ev.p !== ME;
+  switch (ev.type) {
+    case 'bid': bubbles[ev.p] = ev.n ? String(ev.n) : M.t('pass'); M.sfx.select(); if (bot && ev.n >= 9) after.push(() => Fun.talk('big', ev.p, .9)); break;
+    case 'forced': M.toast(M.tg('forced', who(ev.p), { name: pname(ev.p) })); break;
+    case 'won': M.toast(M.tg('wonBid', who(ev.p), { name: pname(ev.p), n: ev.n }), 'good'); break;
+    case 'trump': bubbles = ['', '', '', '']; bubbles[ev.p] = ev.s === 'NT' ? M.t('nt') : Deck.suitSvg(ev.s, 20); M.sfx.meld(); break;
+    case 'play': M.sfx.card(); if (bot) origin.set(ev.card.id, Fun.faceEl(ev.p)); if (G.trick.length === 1) bubbles = ['', '', '', '']; break;
+    case 'trickWon': {
+      setTimeout(M.sfx.trick, 250);
+      const w = ev.p, card = G.trickDone.trick.find(t => t.p === w).card, cut = card.s === G.trump && G.trickDone.trick[0].card.s !== G.trump;
+      after.push(() => { Fun.mood(w, 'happy', 1800); if (cut) { Fun.talk('trump', w, .55); Fun.mood((w + 1) % 4, 'shock', 1500); Fun.mood((w + 3) % 4, 'shock', 1500); } else if (w === ME) Fun.talk('mate', 2, .22); });
+      break;
+    }
+    case 'handEnd': {
+      const dt = WestEngine.team(ev.declarer), us = ev.delta[0] > ev.delta[1];
+      after.push(() => { Fun.mood(2, us ? 'happy' : 'sad', 6000); [1, 3].forEach(i => Fun.mood(i, us ? 'sad' : 'happy', 6000)); const sp = ev.declarer === ME ? 2 : ev.declarer; Fun.talk(ev.tricks[dt] === 13 ? 'kaboot' : ev.made ? 'made' : 'failed', sp); });
+      setTimeout(() => showHandEnd(ev), 1700); break;
+    }
+  }
+}
+
+function seatHtml(i) {
+  const n = G.hands[i].length;
+  const side = i === 1 || i === 3;
+  const active = G.turn === i && G.phase !== 'handEnd' && !G.trickDone;
+  const tm = M.tg(i === 2 ? 'partnerLbl' : 'opp', names[i]);
+  const dealer = G.dealer === i ? `<span class="dl">${M.t('dealer')}</span>` : '';
+  return `<div class="fslot"></div><div class="bubble">${bubbles[i]}</div>
+    <div class="nm${active ? ' on' : ''}">${pname(i)} <span class="tm">· ${tm}</span>${dealer}</div>
+    <div class="backs">${'<div class="card back xs"></div>'.repeat(n)}</div>`;
+}
+function putFace(seat, i) { const f = Fun.faceEl(i); f.title = M.nm(names[i].bio); const slot = $(seat).querySelector('.fslot'); slot.replaceWith(f); $(seat).classList.toggle('active', G.turn === i && G.phase !== 'handEnd' && !G.trickDone); }
+
+function render() {
+  if (!G) return;
+  const before = Fun.snap();
+  M.applyI18n();
+  $('handInfo').textContent = G.practice ? M.t('practice') : day ? M.t('daily') : M.t('handN', { n: G.handNo, t: G.o.target });
+  if (G.trump && G.phase === 'play') { const k = G.played.length + (G.trickDone ? 'd' : ''); if (k !== chanceKey) { chanceKey = k; chance = Math.round(G.makeChance(ME, 160) * 100); } }
+  const dt = G.declarer != null ? WestEngine.team(G.declarer) : null;
+  $('info').innerHTML = `
+    <div class="panel"><span class="lbl">${M.t('us')}</span><span class="val gold">${M.num(G.scores[0])}</span></div>
+    <div class="panel"><span class="lbl">${M.t('them')}</span><span class="val">${M.num(G.scores[1])}</span></div>
+    <div class="panel"><span class="lbl">${M.t('bidLbl')}</span><span class="val">${G.high ? G.high.n + ' · ' + (G.declarer != null ? pname(G.declarer) : pname(G.high.p)) : '—'}</span></div>
+    <div class="panel"><span class="lbl">${M.t('trumpLbl')}</span>${G.trump ? suitHtml(G.trump) : '<span class="val">—</span>'}</div>
+    <div class="panel"><span class="lbl">${M.t('tricksLbl')}</span><span class="val">${G.tricks[0]} / ${G.tricks[1]}</span></div>
+    <div class="panel"><span class="lbl">${M.t('chance')}</span><span class="val">${chance == null ? '—' : chance + '%'}</span><i class="meter" style="--p:${chance == null ? 0 : chance}%"></i></div>`;
+  $('dailyBtn').hidden = day;
+  $('sTop').innerHTML = seatHtml(2);
+  $('sLeft').innerHTML = seatHtml(3);
+  $('sRight').innerHTML = seatHtml(1);
+  putFace('sTop', 2); putFace('sLeft', 3); putFace('sRight', 1);
+  $('coach').textContent = coachMsg;
+  // trick
+  const tr = $('trick'); tr.innerHTML = '';
+  const shown = G.trickDone ? G.trickDone.trick : G.trick;
+  shown.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'tc p' + t.p + (G.trickDone && G.trickDone.winner === t.p ? ' win' : '');
+    d.appendChild(M.cardEl(t.card));
+    tr.appendChild(d);
+  });
+  // overlay: bidding / trump choice
+  const ov = $('overlay'); ov.innerHTML = '';
+  ov.dir = M.getLang() === 'ar' ? 'rtl' : 'ltr';
+  if (G.phase === 'bid' && G.turn === ME) {
+    const min = G.minNext();
+    let btns = '';
+    for (let n = 7; n <= 13; n++) btns += `<button data-bid="${n}" ${n < min ? 'disabled' : ''}>${n}</button>`;
+    ov.innerHTML = `<div class="choose"><h3>${M.t('yourBid')}</h3><div class="grid">${btns}<button class="ghost" data-bid="0">${M.t('pass')}</button></div></div>`;
+    ov.querySelectorAll('[data-bid]').forEach(b => b.onclick = () => act(() => G.bid(ME, +b.dataset.bid)));
+  } else if (G.phase === 'trump' && G.declarer === ME) {
+    const btns = M.SUITS.map(s => `<button class="suitBtn" data-s="${s}" aria-label="${s}">${Deck.suitSvg(s, 26, M.isRed(s) ? '#a51d24' : '#1d1a18')}</button>`).join('') + `<button data-s="NT">${M.t('nt')}</button>`;
+    ov.innerHTML = `<div class="choose"><h3>${M.t('chooseTrump')}</h3><div class="grid">${btns}</div><div class="sub">${M.t('ntNote')}</div></div>`;
+    ov.querySelectorAll('[data-s]').forEach(b => b.onclick = () => act(() => G.chooseTrump(ME, b.dataset.s)));
+  }
+  // me
+  const myTurn = G.turn === ME && G.phase === 'play' && !G.trickDone;
+  let status = '';
+  if (myTurn) status = M.t('yourTurn');
+  else if (G.phase === 'play' && !G.trickDone) status = M.tg('waiting', who(G.turn), { name: pname(G.turn) });
+  $('meRow').innerHTML = `<div class="bubble">${bubbles[0]}</div><span class="nm ${G.turn === ME && G.phase !== 'handEnd' && !G.trickDone ? 'active' : ''}">${M.t('you')}${G.dealer === ME ? `<span class="dl">${M.t('dealer')}</span>` : ''}</span><span>${status}</span>`;
+  const hd = $('hand'); hd.innerHTML = '';
+  const legal = myTurn ? new Set(G.legal(ME).map(c => c.id)) : null;
+  const order = { S: 0, H: 1, C: 2, D: 3 };
+  const tOrder = c => (G.trump && G.trump !== 'NT' && c.s === G.trump ? -1 : order[c.s]);
+  [...G.hands[ME]].sort((a, b) => tOrder(a) - tOrder(b) || WestEngine.pow(b) - WestEngine.pow(a)).forEach(c => {
+    const el = M.cardEl(c);
+    if (myTurn) {
+      if (legal.has(c.id)) { el.classList.add('selectable'); Fun.handle(el, c.id, { tap: () => playCard(c.id), near: (x, y) => $('center').classList.toggle('dropin', x >= 0 && Fun.over($('center'), x, y)), drop: (x, y, v) => (Fun.over($('center'), x, y, 20) || v.vy < -.8) && playCard(c.id) }); }
+      else { el.classList.add('dim'); el.onclick = () => { M.sfx.error(); M.toast(M.t('e_mustFollow'), 'err'); }; }
+    }
+    if (hintId === c.id) el.classList.add('hint');
+    hd.appendChild(el);
+  });
+  Fun.fly(before, origin); origin = new Map();
+  after.splice(0).forEach(f => f());
+  if (G.phase === 'play') Fun.music.tension(G.played.length / 60 + (chance != null && chance > 25 && chance < 75 ? .35 : .05));
+  Fun.idle(myTurn);
+  if (myTurn && !(think && think.at === G.played.length)) { const g = G, at = G.played.length; setTimeout(() => { if (g === G && G.phase === 'play' && G.turn === ME && !G.trickDone && G.played.length === at) consider(); }, 700); }
+}
+// The coach's private homework for this move: used by the hint and by the review after the hand.
+function consider() {
+  if (!think || think.at !== G.played.length) think = { at: G.played.length, list: G.analyze(ME, 160) };
+  return think.list;
+}
+function playCard(id) {
+  const legal = G.turn === ME && G.phase === 'play' && !G.trickDone && G.legal(ME).some(c => c.id === id);
+  if (legal && G.legal(ME).length > 1) {
+    const list = consider(), top = list[0], me = list.find(x => x.card.id === id), span = top.ev - list[list.length - 1].ev, loss = top.ev - me.ev;
+    if (span > .8) review.push({ t: G.tricks[0] + G.tricks[1] + 1, mine: me.card, best: top.card, loss: loss < .6 ? 0 : loss, span });
+  }
+  return act(() => G.play(ME, id));
+}
+
+function act(fn) {
+  try { fn(); clearCoach(); render(); runBots(); return true; }
+  catch (e) { M.sfx.error(); M.toast(M.t('e_' + (e.code || e.message)), 'err'); return false; }
+}
+
+async function runBots() {
+  const token = ++botToken;
+  while (G && G.phase !== 'handEnd') {
+    if (G.trickDone) {
+      await M.sleep(Math.max(900, SPEED[S.speed] + 400));
+      if (token !== botToken) return;
+      const w = G.trickDone.winner, to = w === ME ? $('meRow') : Fun.faceEl(w);
+      G.trickDone.trick.forEach(t => Fun.toss(document.querySelector(`#trick .p${t.p} .card`), to, t.card));
+      G.collect(); render();
+      continue;
+    }
+    if (G.turn === ME) return;
+    await M.sleep(SPEED[S.speed] || 700);
+    if (token !== botToken) return;
+    try { G.botStep(); } catch (e) { console.error(e); return; }
+    render();
+  }
+}
+
+async function showHandEnd(ev) {
+  const dt = WestEngine.team(ev.declarer);
+  const teamName = dt === 0 ? M.t('usTeam') : M.t('themTeam');
+  let head = `<h2>${M.t(ev.made ? 'made' : 'failed', { team: teamName, t: ev.tricks[dt], n: ev.bid })}</h2>`;
+  if (ev.tricks[dt] === 13) head += `<h3>${M.t('kaboot')}</h3>`;
+  head += `<p>${M.t('bidLbl')}: ${ev.bid} · ${pname(ev.declarer)} · ${M.t('trumpLbl')}: ${suitTxt(ev.trump)}</p>`;
+  const tbl = `<table><tr><th></th><th>${M.t('us')}</th><th>${M.t('them')}</th></tr>
+    <tr><td>${M.t('tricksLbl')}</td><td>${ev.tricks[0]}</td><td>${ev.tricks[1]}</td></tr>
+    <tr><td>${M.t('thisHand')}</td><td>${M.num((ev.delta[0] > 0 ? '+' : '') + ev.delta[0])}</td><td>${M.num((ev.delta[1] > 0 ? '+' : '') + ev.delta[1])}</td></tr>
+    <tr><td><b>${M.t('total')}</b></td><td><b>${M.num(ev.scores[0])}</b></td><td><b>${M.num(ev.scores[1])}</b></td></tr></table>`;
+  const goodForUs = ev.delta[0] > ev.delta[1], usMade = ev.made && dt === 0, rv = reviewHtml();
+  if (goodForUs) M.sfx.win(); else M.sfx.lose();
+  if (G.practice) {
+    const a = firstTry, extra = `<p>${M.t('replayRes', { a: a.tricks[0], b: ev.tricks[0] })}</p>`;
+    const again = await M.modal(head + extra + rv.html, [{ label: M.t('replay'), value: 1, cls: 'ghost' }, { label: M.t(day ? 'daily' : 'nextHand'), value: 0 }], { dismiss: false });
+    if (again) return startHand(true);
+    firstTry = null; return day ? dayResult(Fun.daily.today()) : startHand();
+  }
+  firstTry = ev;
+  if (usMade) { Fun.cup('firstW'); if (ev.trump === 'NT') Fun.cup('nt'); if (ev.tricks[0] === 13) Fun.cup('kaboot'); }
+  if (goodForUs && G.o.level === 'master') Fun.cup('master');
+  if (rv.acc >= 97 && rv.n >= 4) Fun.cup('sharp');
+  if (goodForUs && ev.tricks[0] === 13) M.confetti(120);
+  if (day) { const d = Fun.daily.save({ delta: ev.delta[0], tricks: ev.tricks[0], bid: ev.bid, made: ev.made, us: dt === 0, acc: rv.acc }); if (goodForUs) M.confetti(120); return dayResult(d, head + tbl + rv.html); }
+  if (ev.over) {
+    const won = ev.winnerTeam === 0;
+    M.recordGame('west', won);
+    if (won) { M.confetti(200); Fun.cup('champ'); }
+    await M.modal(head + tbl + `<h2 style="margin-top:14px">${M.t(won ? 'youWin' : 'youLose')}</h2>` + rv.html, [{ label: M.t('playAgain'), value: 1 }], { dismiss: false });
+    newGame();
+  } else {
+    const again = await M.modal(head + tbl + rv.html, [{ label: M.t('replay'), value: 1, cls: 'ghost' }, { label: M.t('nextHand'), value: 0 }], { dismiss: false });
+    startHand(!!again);
+  }
+}
+function reviewHtml() {
+  if (!review.length) return { html: '', acc: 0, n: 0 };
+  const acc = Math.round(review.reduce((t, r) => t + 1 - r.loss / r.span, 0) / review.length * 100);
+  const bad = review.filter(r => r.loss >= 2).sort((a, b) => b.loss - a.loss).slice(0, 2);
+  const mini = c => M.cardEl(c, { size: 'sm' }).outerHTML;
+  const rows = bad.map(r => `<div class="rv"><div class="rvc">${mini(r.mine)}<svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span class="ok">${mini(r.best)}</span></div><p>${M.t('revBad', { t: r.t, d: Math.round(r.loss) })}</p></div>`).join('') || `<p>${M.t('revGood')}</p>`;
+  return { acc, n: review.length, html: `<h3>${M.t('rev')}</h3><div class="accbar"><b>${M.t('revAcc', { n: acc })}</b><i class="meter" style="--p:${acc}%"></i></div>${rows}<p class="sub">${M.t('revNote')}</p>` };
+}
+async function dayResult(d, full = '') {
+  const sign = d.delta > 0 ? '+' + d.delta : String(d.delta);
+  const html = `<h2>${M.t('daily')}</h2>${full || `<p>${M.t('dayDone')}</p>`}<p><b>${M.t('dayRes', { d: `<bdi dir="ltr">${sign}</bdi>`, t: d.tricks })}</b> · ${M.t('streak', { n: d.streak })}</p>`;
+  const v = await M.modal(html, [...(firstTry && day ? [{ label: M.t('replay'), value: 'r', cls: 'ghost' }] : []), { label: M.t('share'), value: 's', cls: 'ghost' }, { label: M.t('free'), value: 'f' }], { dismiss: false });
+  if (v === 'r') return startHand(true);
+  if (v === 's') {
+    const txt = `${M.t('brand')} · ${M.t('daily')} ${d.date}\n${M.t('dayRes', { d: sign, t: d.tricks })}\n${M.t('streak', { n: d.streak })}`;
+    try { await navigator.clipboard.writeText(txt); M.toast(M.t('copied'), 'good'); }
+    catch { await M.modal(`<h2>${M.t('share')}</h2><textarea class="copybox" readonly rows="4">${txt}</textarea>`, [{ label: M.t('close'), value: 1 }]); }
+    return dayResult(d, full);
+  }
+  newGame();
+}
+
+function hint() {
+  if (!G || G.turn !== ME || G.trickDone) return;
+  clearCoach();
+  if (G.phase === 'bid' || G.phase === 'trump') {
+    const n = G.phase === 'bid' ? G.minNext() : G.bidN; if (n > 13) return;
+    const r = G.rateBids(ME, n, 160)[0], mate = G.phase === 'bid' && G.high && G.high.p === 2;
+    coachMsg = M.t('k_bid', { pct: Math.round(r.make * 100), n, s: suitTxt(r.s), do: M.t(G.phase === 'trump' ? 'k_must' : r.ev > -1 && !mate ? 'k_go' : 'k_pass') });
+  } else if (G.phase === 'play') {
+    const list = consider(), b = list[0], c = b.card; hintId = c.id;
+    const win = G.trick.length ? G.winnerOf(G.trick) : null, takes = win && G.winnerOf([...G.trick, { p: ME, card: c }]).card === c;
+    const why = list.length === 1 ? 'only' : b.ev - list[list.length - 1].ev < .8 ? 'same' : !win ? (c.s === G.trump ? 'draw' : G.isMaster(c, ME) ? 'top' : 'lead') : takes ? (c.s === G.trump && G.trick[0].card.s !== G.trump ? 'trump' : G.isMaster(c, ME) ? 'top' : 'win') : win.p === 2 ? 'mate' : 'low';
+    coachMsg = M.t('k_play', { card: M.cardName(c), why: M.t('k_' + why) });
+  }
+  M.sfx.select(); render();
+}
+function showLast() {
+  if (!G || !G.lastTrick) { M.toast(M.t('noLast')); return; }
+  const lt = G.lastTrick;
+  const box = document.createElement('div');
+  box.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;direction:ltr';
+  lt.trick.forEach(t => {
+    const w = document.createElement('div');
+    w.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px';
+    const c = M.cardEl(t.card); if (t.p === lt.winner) c.classList.add('glow');
+    w.appendChild(c);
+    w.appendChild(Object.assign(document.createElement('span'), { textContent: pname(t.p) }));
+    box.appendChild(w);
+  });
+  M.modal(`<h2>${M.t('lastTrick')}</h2>${box.outerHTML}<p>${M.tg('wonBy', who(lt.winner), { name: pname(lt.winner) })}</p>`, [{ label: M.t('close'), value: 1 }]);
+}
+function showScores() {
+  const st = M.stats('west');
+  const rows = G.history.map(h => `<tr><td>${h.no}</td><td>${h.bid} ${suitTxt(h.trump)} · ${pname(h.declarer)}</td><td>${M.num(h.delta[0])}</td><td>${M.num(h.delta[1])}</td></tr>`).join('');
+  M.modal(`<h2>${M.t('scores')}</h2><table><tr><th>${M.t('handCol')}</th><th>${M.t('bidLbl')}</th><th>${M.t('us')}</th><th>${M.t('them')}</th></tr>${rows}
+    <tr><td><b>${M.t('total')}</b></td><td></td><td><b>${M.num(G.scores[0])}</b></td><td><b>${M.num(G.scores[1])}</b></td></tr></table>
+    <h3>${M.t('stats')}</h3><p>${M.t('played')}: ${st.played} · ${M.t('won')}: ${st.won}</p>`, [{ label: M.t('close'), value: 1 }]);
+}
+async function showSettings() {
+  const opt = (k, lbl, vals, lab) => `<label class="row"><span>${M.t(lbl)}</span><select data-k="${k}">${vals.map(v => `<option value="${v}" ${String(S[k]) === String(v) ? 'selected' : ''}>${lab ? lab(v) : v}</option>`).join('')}</select></label>`;
+  const html = `<h2>${M.t('settings')}</h2>` + opt('target', 'targetSet', [21, 31, 41, 61]) +
+    opt('level', 'level', ['easy', 'normal', 'hard', 'master'], v => M.t(v)) + opt('speed', 'speed', ['slow', 'normal', 'fast'], v => M.t(v));
+  const res = await M.modal(html, [
+    { label: M.t('cancel'), value: null, cls: 'ghost' },
+    { label: M.t('saveNew'), value: box => { const o = {}; box.querySelectorAll('select').forEach(s => o[s.dataset.k] = s.value); return o; } },
+  ]);
+  if (res) { S = Object.assign(S, res); M.saveSettings('west', S); newGame(); }
+}
+
+$('hintBtn').onclick = hint;
+$('lastBtn').onclick = showLast;
+$('dailyBtn').onclick = openDaily;
+$('scoreBtn').onclick = showScores;
+$('rulesBtn').onclick = () => M.modal(M.t('wRules'), [{ label: M.t('close'), value: 1 }]);
+$('setBtn').onclick = showSettings;
+$('newBtn').onclick = async () => { if (await M.modal(`<p>${M.t('confirmNew')}</p>`, [{ label: M.t('cancel'), value: false, cls: 'ghost' }, { label: M.t('newGame'), value: true }])) newGame(); };
+window.addEventListener('langchange', () => { clearCoach(); render(); });
+window.addEventListener('DOMContentLoaded', () => {
+  if (location.hash === '#daily') { const d = Fun.daily.today(); if (d) { newGame(); return dayResult(d); } return openDaily(); }
+  newGame();
+  if (!localStorage.getItem('majlis.west.seenRules')) { localStorage.setItem('majlis.west.seenRules', '1'); M.modal(M.t('wRules'), [{ label: M.t('start'), value: 1 }]); }
+});
+</script>
+</body>
+</html>
