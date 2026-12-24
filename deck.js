@@ -104,57 +104,55 @@ const Deck = (() => {
   }
 
   // ---------- the six players ----------
-  // style: how they play. voice: which lines they like. f: woman (for Arabic grammar)
+  // style: how they play. voice: which lines they like.
   const PEOPLE = [
     { id: 'hamid', ar: 'حامد', en: 'Hamid', trait: 'gambler', bold: .8, bio: { ar: 'مغامر: بيسمّي عالي وبيستنى الحريق', en: 'Gambler: bids high, waits for the Hareeg' } },
-    { id: 'amna', ar: 'آمنة', en: 'Amna', f: 1, trait: 'careful', bold: -.3, bio: { ar: 'حسّابة: ما بتخلّي ورقة غالية في يدها', en: 'Careful: never keeps expensive cards' } },
+    { id: 'abdo', ar: 'عبدو', en: 'Abdo', trait: 'careful', bold: -.3, bio: { ar: 'محاسب: بيعدّ ورقك قبل ورقو', en: 'Accountant: counts your cards before his own' } },
     { id: 'babiker', ar: 'بابكر', en: 'Babiker', trait: 'careful', bold: -.5, bio: { ar: 'الحاج الهادي: ما بيستعجل أبداً', en: 'Calm elder: never in a hurry' } },
-    { id: 'awadiya', ar: 'عوضية', en: 'Awadiya', f: 1, trait: 'gambler', bold: .5, bio: { ar: 'ست الشاي: كلامها كتير وحريقها أكتر', en: 'The tea lady: talks a lot, burns a lot' } },
+    { id: 'gafar', ar: 'جعفر', en: 'Gafar', trait: 'gambler', bold: .5, bio: { ar: 'سوّاق ركشة: بيخش من أي فتحة', en: 'Rickshaw driver: squeezes through any gap' } },
     { id: 'mustafa', ar: 'مصطفى', en: 'Mustafa', trait: '', bold: .4, bio: { ar: 'شبابي: واثق من نفسو زيادة', en: 'Young and a little too confident' } },
-    { id: 'noon', ar: 'نون', en: 'Noon', f: 1, trait: '', bold: 0, bio: { ar: 'ذكية وساكتة، وبتضحك لمن تكسب', en: 'Quiet and clever, smiles when winning' } },
+    { id: 'taha', ar: 'طه', en: 'Taha', trait: '', bold: 0, bio: { ar: 'ساكت طول القعدة، وكلمتو بتوجع', en: 'Silent all night, then one word that hurts' } },
   ];
   const K = '#24160e';
   function portrait(p) {
-    const sk = { hamid: '#6f4429', amna: '#8a5836', babiker: '#5a3622', awadiya: '#6b4028', mustafa: '#7c4c2e', noon: '#94603c' }[p.id];
-    const bg = { hamid: '#40617a', amna: '#7a4a3a', babiker: '#4d6248', awadiya: '#8a6a34', mustafa: '#3f5563', noon: '#7d4452' }[p.id];
+    const sk = { hamid: '#6f4429', abdo: '#7a4a2c', babiker: '#5a3622', gafar: '#5f3823', mustafa: '#7c4c2e', taha: '#8a5836' }[p.id];
+    const bg = { hamid: '#40617a', abdo: '#7a4a3a', babiker: '#4d6248', gafar: '#8a6a34', mustafa: '#3f5563', taha: '#4a6660' }[p.id];
     const head = `<path d="M26 36C25 54 32 63 40 63.5C48 63 55 54 54 36C53 20 27 20 26 36Z" fill="${sk}"/>`;
     const ears = `<path d="M26 38q-4 0 -3 6q1.4 4 4 2.6M54 38q4 0 3 6q-1.4 4 -4 2.6" fill="${sk}"/>`;
     const neck = `<path d="M34 58H46V70H34Z" fill="${sk}"/><path d="M34 61Q40 67 46 61V65Q40 70 34 65Z" fill="#000" opacity=".2"/>`;
-    const brow = `<g class="brows" stroke="${p.id === 'babiker' ? '#e9e4da' : K}" stroke-width="${p.f ? 1.3 : 2}" fill="none" stroke-linecap="round"><path class="bl" d="M29.5 36.5q3.6 -2.6 7 -.8"/><path class="br" d="M43.5 35.7q3.4 -1.8 7 .8"/></g>`;
-    const eye = `<g class="eyes"><ellipse cx="33.4" cy="41.5" rx="3.3" ry="2.7" fill="#fff"/><ellipse cx="46.6" cy="41.5" rx="3.3" ry="2.7" fill="#fff"/><g class="pupils"><circle cx="33.4" cy="41.6" r="1.7" fill="${K}"/><circle cx="46.6" cy="41.6" r="1.7" fill="${K}"/></g>${p.f ? `<path d="M29.6 41.2q3.6 -4.4 7.4 -.6M50.4 41.2q-3.6 -4.4 -7.4 -.6" stroke="${K}" stroke-width="1.4" fill="none" stroke-linecap="round"/>` : ''}</g>`;
+    const brow = `<g class="brows" stroke="${p.id === 'babiker' ? '#e9e4da' : K}" stroke-width="2" fill="none" stroke-linecap="round"><path class="bl" d="M29.5 36.5q3.6 -2.6 7 -.8"/><path class="br" d="M43.5 35.7q3.4 -1.8 7 .8"/></g>`;
+    const eye = `<g class="eyes"><ellipse cx="33.4" cy="41.5" rx="3.3" ry="2.7" fill="#fff"/><ellipse cx="46.6" cy="41.5" rx="3.3" ry="2.7" fill="#fff"/><g class="pupils"><circle cx="33.4" cy="41.6" r="1.7" fill="${K}"/><circle cx="46.6" cy="41.6" r="1.7" fill="${K}"/></g></g>`;
     const nose = `<path d="M40 42.5l-2 6q2 1.5 4 0" stroke="#000" stroke-opacity=".35" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
-    const lip = p.f ? '#a8323c' : '#4a1f16';
+    const lip = '#4a1f16';
     const mouth = `<g class="mouths" fill="none" stroke="${lip}" stroke-width="1.9" stroke-linecap="round"><path class="m-flat" d="M35.5 54.5q4.5 1.6 9 0"/><path class="m-happy" d="M33.5 52.6q6.5 8.6 13 0z" fill="#fff"/><path class="m-sad" d="M35 56.6q5 -4.4 10 0"/><path class="m-think" d="M37 55q3.4 -1 6.4 .6"/><ellipse class="m-shock" cx="40" cy="55" rx="3" ry="3.8" fill="#3a120d"/></g>`;
     const top = {
       hamid: `<path d="M8 82C10 70 24 66 34 64L40 72L46 64C56 66 70 70 72 82Z" fill="#f4efe4"/><path d="M37 68V82M43 68V82" stroke="#cfc7b4" stroke-width="1"/>`,
-      amna: `<path d="M6 82C8 68 20 64 30 60L40 70L50 60C60 64 72 68 74 82Z" fill="#d9762b"/>`,
+      abdo: `<path d="M8 82C10 70 24 66 33 64L40 72L47 64C56 66 70 70 72 82Z" fill="#cfdbe6"/><path d="M33 64L40 72L35 76L29 65.500ZM47 64L40 72L45 76L51 65.500Z" fill="#eef3f7"/><path d="M38 72h4l1.600 10h-7.200z" fill="#8c2f2a"/>`,
       babiker: `<path d="M8 82C10 70 24 66 34 64L40 71L46 64C56 66 70 70 72 82Z" fill="#e9e3d2"/>`,
-      awadiya: `<path d="M6 82C8 68 20 64 30 60L40 70L50 60C60 64 72 68 74 82Z" fill="#2f7a63"/>`,
+      gafar: `<path d="M8 82C10 70 24 67 33 65Q40 72 47 65C56 67 70 70 72 82Z" fill="#2f6f8f"/><path d="M20 70L24 82M60 70L56 82" stroke="#f0cf7a" stroke-width="3"/><path d="M33 65Q40 73 47 65" stroke="#1d4a61" stroke-width="2.400" fill="none"/>`,
       mustafa: `<path d="M8 82C10 70 24 67 33 65Q40 72 47 65C56 67 70 70 72 82Z" fill="#c23b34"/><path d="M33 65Q40 73 47 65" stroke="#f4efe4" stroke-width="2.4" fill="none"/>`,
-      noon: `<path d="M8 82C10 70 24 67 33 65Q40 72 47 65C56 67 70 70 72 82Z" fill="#e4b84a"/><path d="M33 65Q40 72 47 65" stroke="#fff" stroke-width="1.6" fill="none"/>`,
+      taha: `<path d="M8 82C10 70 24 67 33 65Q40 72 47 65C56 67 70 70 72 82Z" fill="#2b2a2e"/><path d="M33 65Q40 72 47 65" stroke="#8f8a80" stroke-width="1.600" fill="none"/>`,
     }[p.id];
     const backHair = {
-      amna: `<path d="M18 74C10 44 18 14 40 13C62 14 70 44 62 74Z" fill="#c4631d"/>`,
-      awadiya: `<path d="M18 74C10 44 18 14 40 13C62 14 70 44 62 74Z" fill="#256350"/>`,
-      noon: `<circle cx="22" cy="22" r="10" fill="${K}"/><circle cx="58" cy="22" r="10" fill="${K}"/><path d="M24 44C18 18 62 18 56 44Z" fill="${K}"/>`,
+      taha: `<path d="M22 46C10 40 12 24 20 18C24 8 36 5 44 7C56 6 64 16 65 24C70 34 66 42 58 46Z" fill="${K}"/>`,
     }[p.id] || '';
     const over = {
       hamid: `<path d="M30 50.6q5 -2.6 10 -.2q5 -2.4 10 .2q-4.6 2.6 -10 1q-5.4 1.6 -10 -1z" fill="${K}"/>
         <path d="M20 33C15 14 34 5 46 8C62 10 66 24 60 34C50 27 30 27 20 33Z" fill="#fbf8f0"/><path d="M21 31C28 20 46 14 61 27M19 25C28 13 44 9 57 15M24 33C34 23 50 22 60 32" stroke="#d3cbb8" stroke-width="1.5" fill="none"/><path d="M57 14q8 -4 10 3q-3 5 -8 5" fill="#fbf8f0" stroke="#d3cbb8" stroke-width="1"/>`,
-      amna: `<path d="M24 40C22 22 30 17 40 17C50 17 58 22 56 40C53 29 48 26 40 26C32 26 27 29 24 40Z" fill="#e88a3c"/><path d="M27 34C29 26 34 24 41 24.5" stroke="${K}" stroke-width="3" fill="none"/><path d="M24 40C22 22 30 17 40 17C50 17 58 22 56 40" stroke="#ffd08a" stroke-width="1.6" fill="none"/><path d="M24 40C22 54 28 64 40 71C30 72 18 66 18 50Z" fill="#e88a3c"/><path d="M56 40C58 54 52 64 40 71C50 72 62 66 62 50Z" fill="#d9762b"/><circle cx="48.6" cy="48.4" r="1" fill="#e9c46a"/>`,
+      abdo: `<path d="M25.400 37C21 16 34 12 44 14C56 14 58 26 54.600 37C54 30 52 27 48 25.500C40 27.500 33 26 30 23C28 27 26.600 31 25.400 37Z" fill="${K}"/><path d="M30.600 23.500Q33 17 41 14.500" stroke="#fff" stroke-opacity=".22" stroke-width="1.200" fill="none"/><g fill="#fff" fill-opacity=".12" stroke="#1c1612" stroke-width="1.900"><rect x="27" y="37.200" width="11.600" height="8.800" rx="2"/><rect x="41.400" y="37.200" width="11.600" height="8.800" rx="2"/><path d="M38.600 40.600h2.800"/></g><path d="M35 51.300q5 -2.200 10 0" stroke="${K}" stroke-width="2" fill="none" stroke-linecap="round"/>`,
       babiker: `<path d="M26.4 46C26 62 33 72 40 72.6C47 72 54 62 53.6 46C51 52 47 50 40 50C33 50 29 52 26.4 46Z" fill="#efeae0"/><g transform="translate(0 1)"><path d="M35 54.6q5 2.6 10 0" stroke="#4a1f16" stroke-width="1.8" fill="none" stroke-linecap="round" class="keep"/></g>
         <path d="M25.6 33C23 17 57 17 54.4 33C48 28 32 28 25.6 33Z" fill="#fbf8f0"/><path d="M27 27q13 -6 26 0M29.6 23q10.4 -5 20.8 0" stroke="#c9b98f" stroke-width="1.2" stroke-dasharray="2 1.6" fill="none"/><g fill="none" stroke="#c9a24a" stroke-width="1.3"><circle cx="33" cy="42" r="5.4"/><circle cx="47" cy="42" r="5.4"/><path d="M38.4 41.4q1.6 -1.2 3.2 0"/></g>`,
-      awadiya: `<path d="M24 42C21 22 30 16 40 16C50 16 59 22 56 42C53 31 48 28 40 28C32 28 27 31 24 42Z" fill="#3b9379"/><path d="M27.6 35C30 29 35 27 40 27.4" stroke="#77706a" stroke-width="2.6" fill="none"/><path d="M24 42C21 22 30 16 40 16C50 16 59 22 56 42" stroke="#f0cf7a" stroke-width="1.8" stroke-dasharray="3 2" fill="none"/><path d="M24 42C22 56 28 65 40 71C30 73 18 67 18 51Z" fill="#3b9379"/><path d="M56 42C58 56 52 65 40 71C50 73 62 67 62 51Z" fill="#2f7a63"/><circle cx="30.6" cy="49.6" r="2.4" fill="#c9674e" opacity=".5"/><circle cx="49.4" cy="49.6" r="2.4" fill="#c9674e" opacity=".5"/>`,
+      gafar: `<path d="M26.400 46C27 58 34 64.600 40 65C46 64.600 53 58 53.600 46C52 54.500 48 60 40 60C32 60 28 54.500 26.400 46Z" fill="${K}" opacity=".55"/><path d="M24.600 34C22 12 58 12 55.400 34C46 29.500 34 29.500 24.600 34Z" fill="#d2572f"/><path d="M24.600 34C34 29.500 46 29.500 55.400 34" stroke="#8f3519" stroke-width="2.400" fill="none"/><path d="M40 17.500V29" stroke="#8f3519" stroke-width="1.200"/><g fill="#17120f" stroke="#c9a24a" stroke-width="1.100"><path d="M28 23h10.500v2.500q-1 5 -5.200 5t-5.300 -5zM41.500 23H52v2.500q-1 5 -5.300 5t-5.200 -5z"/><path d="M38.500 24h3"/></g><path d="M46.500 56.500l9 3.200" stroke="#e8c98d" stroke-width="1.800" stroke-linecap="round"/>`,
       mustafa: `<path d="M25.6 36C21 13 59 13 54.4 36C53.4 29 50 27 40 27C30 27 26.6 29 25.6 36Z" fill="${K}"/><path d="M26.4 45C27 58 34 64.6 40 65C46 64.6 53 58 53.6 45C52 54 48 58.8 40 58.8C32 58.8 28 54 26.4 45Z" fill="${K}" opacity=".75"/><path d="M20 38C16 10 64 10 60 38" stroke="#e8e2d4" stroke-width="2.6" fill="none"/><rect x="17" y="35" width="6" height="12" rx="3" fill="#c23b34"/><rect x="57" y="35" width="6" height="12" rx="3" fill="#c23b34"/>`,
-      noon: `<path d="M25.6 37C22 20 58 20 54.4 37C51 29 47 28.6 40 25.4C33 28.6 29 29 25.6 37Z" fill="${K}"/><circle cx="24" cy="50" r="2.6" fill="none" stroke="#e9c46a" stroke-width="1.4"/><circle cx="56" cy="50" r="2.6" fill="none" stroke="#e9c46a" stroke-width="1.4"/><circle cx="31" cy="49.4" r="2.2" fill="#c9674e" opacity=".45"/><circle cx="49" cy="49.4" r="2.2" fill="#c9674e" opacity=".45"/><path d="M16 20h12M52 20h12" stroke="#e4b84a" stroke-width="2.4"/>`,
+      taha: `<path d="M25.400 38C22 18 58 18 54.600 38C53 30 49 27 40 27C31 27 27 30 25.400 38Z" fill="${K}"/><path d="M35.500 58.500Q40 57 44.500 58.500Q44 65.500 40 66.500Q36 65.500 35.500 58.500Z" fill="${K}"/><path d="M34.500 51q5.500 -2.400 11 0" stroke="${K}" stroke-width="1.500" fill="none" stroke-linecap="round"/>`,
     }[p.id];
-    return `<svg class="face" data-mood="flat" viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="${bg}"/><circle cx="40" cy="36" r="34" fill="#fff" opacity=".07"/>${backHair}${top}${neck}${p.id === 'amna' || p.id === 'awadiya' || p.id === 'noon' ? '' : ears}${head}${nose}${p.id === 'babiker' ? '' : mouth}${eye}${brow}${over}${p.id === 'babiker' ? mouth.replace('class="mouths"', 'class="mouths" transform="translate(0 1)"') : ''}</svg>`.replace(/<g transform="translate\(0 1\)"><path[^>]*class="keep"\/><\/g>/, '');
+    return `<svg class="face" data-mood="flat" viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="${bg}"/><circle cx="40" cy="36" r="34" fill="#fff" opacity=".07"/>${backHair}${top}${neck}${ears}${head}${nose}${p.id === 'babiker' ? '' : mouth}${eye}${brow}${over}${p.id === 'babiker' ? mouth.replace('class="mouths"', 'class="mouths" transform="translate(0 1)"') : ''}</svg>`.replace(/<g transform="translate\(0 1\)"><path[^>]*class="keep"\/><\/g>/, '');
   }
 
   // ---------- card backs (earned with trophies) ----------
   const BACKS = [
     { id: 'classic', need: 0, ar: 'الكلاسيك', en: 'Classic' }, { id: 'nile', need: 2, ar: 'النيل', en: 'The Nile' },
-    { id: 'meroe', need: 4, ar: 'أهرامات مروي', en: 'Meroe pyramids' }, { id: 'toub', need: 6, ar: 'توب آمنة', en: "Amna's toub" }, { id: 'fire', need: 9, ar: 'الحريق', en: 'Hareeg fire' },
+    { id: 'meroe', need: 4, ar: 'أهرامات مروي', en: 'Meroe pyramids' }, { id: 'toub', need: 6, ar: 'قماش أم درمان', en: 'Omdurman cloth' }, { id: 'fire', need: 9, ar: 'الحريق', en: 'Hareeg fire' },
   ];
   return { face, portrait, PEOPLE, BACKS, suitSvg, SUIT, rank };
 })();
