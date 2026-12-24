@@ -70,6 +70,21 @@
   #meRow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
   #meRow .nm { font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
   @media (max-width: 760px) { #board { grid-template-columns: 64px 1fr 64px; } #info .panel { min-width: 0; flex: 1 1 28%; padding: 4px 6px; } #info .val { font-size: 18px; } .seat .nm .tm { display: none; } .seat.side .nm { padding: 4px 8px; font-size: 14px; text-align: center; } .seat.side .dl { display: block; margin: 0; border: 0; padding: 0; } #center { min-height: 170px; } #board { min-height: 260px; } .seat.side .backs .card { margin-top: -22px; } }
+  .choose .suitBtn { display: inline-flex; flex-direction: column; align-items: center; gap: 0; } .choose .suitBtn small { font-size: 13px; line-height: 1.4; }
+  /* beginner guide */
+  .gk { min-height: 330px; } .gk .stepno { color: var(--muted); font-size: 14px; }
+  .gk .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 14px 0; direction: ltr; }
+  .gk .card { --cw: 58px; --ch: 82px; } .gk .fan { gap: 0; flex-wrap: nowrap; } .gk .fan .card { --cw: 46px; --ch: 65px; margin-left: -14px; } .gk .fan .card:first-child { margin-left: 0; }
+  @media (max-width: 760px) { .gk .card { --cw: 50px; --ch: 71px; } .gk .fan .card { --cw: 38px; --ch: 54px; margin-left: -15px; } }
+  .gk .card .big { display: block; } .gk .card .reg { display: none; }
+  .gk .pickc { background: none; border: 0; padding: 0; min-height: 0; min-width: 0; border-radius: 8px; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; }
+  .gk .pickc:not(.still) { cursor: pointer; } .gk .still { cursor: default; }
+  .gk .yes .card { box-shadow: 0 0 0 3px var(--good); } .gk .no { opacity: .45; }
+  .gk .opts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; } .gk .opts .yes { background: var(--good); } 
+  .gk .say2 { min-height: 54px; font-weight: 600; border-inline-start: 3px solid var(--line-strong); padding-inline-start: 12px; } .gk .say2.good { border-color: var(--good); }
+  .gk .tbl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 14px auto; max-width: 330px; text-align: center; direction: ltr; } .gk .tbl span { padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line-strong); } .gk .tbl .mine { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .gk dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 10px 0; font-size: 15px; line-height: 1.6; } .gk dt { font-weight: 700; color: var(--accent-hi); } .gk dd { margin: 0; }
+  .dots { display: flex; gap: 6px; justify-content: center; margin-top: 8px; } .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); } .dots i.on { background: var(--accent-hi); }
 </style>
 </head>
 <body>
@@ -84,6 +99,7 @@
     <div class="menu" id="menu" hidden>
       <button id="lastBtn" data-i18n="lastTrick"></button>
       <button id="scoreBtn" data-i18n="scores"></button>
+      <button id="learnBtn" data-i18n="learn"></button>
       <button id="rulesBtn" data-i18n="rules"></button>
       <button id="setBtn" data-i18n="settings"></button>
       <button data-act="lang" data-i18n="langBtn"></button>
@@ -119,81 +135,86 @@
 M.addStrings({
   wTitle: { ar: 'ويست', en: 'West' },
   scores: { ar: 'النتيجة', en: 'Scores' },
-  lastTrick: { ar: 'آخر لمّة', en: 'Last trick' },
-  handN: { ar: 'الدور {n} · لـ {t}', en: 'Hand {n} · to {t}' },
+  lastTrick: { ar: 'آخر يد', en: 'Last trick' },
+  handN: { ar: 'الشوتة {n} · الفورة {t}', en: 'Hand {n} · to {t}' }, handOf: { ar: 'الشوتة {n} من {t}', en: 'Hand {n} of {t}' }, sikEnd: { ar: 'السيك بينهي القيم طوالي', en: 'A sik ends the game on the spot' },
   daily: { ar: 'تحدّي اليوم', en: 'Daily challenge' }, practice: { ar: 'تمرين: نفس الورق', en: 'Practice: same cards' },
-  waiting_f: { ar: '{name} بتلعب…', en: "{name}'s turn…" }, opp_f: { ar: 'خصم', en: 'Opponent' }, partnerLbl_f: { ar: 'شريكتك', en: 'Partner' },
-  wonBid_f: { ar: '{name} شالت الطلب بـ {n}', en: '{name} won the bid with {n}' }, wonBid_y: { ar: 'شلت الطلب بـ {n}', en: 'You won the bid with {n}' },
-  forced_f: { ar: 'الكل قالوا باس — الموزّعة {name} مجبورة على 7', en: 'Everyone passed — dealer {name} must play 7' }, forced_y: { ar: 'الكل قالوا باس — إنت الموزّع ومجبور على 7', en: 'Everyone passed — you dealt, so you must play 7' },
-  chance: { ar: 'فرصة الطلب', en: 'Bid chance' },
-  k_bid: { ar: 'فرصتكم {pct}% تجيبو {n} لو الحكم {s}. {do}', en: '{pct}% chance to make {n} with {s} as trump. {do}' },
-  k_go: { ar: 'أطلب!', en: 'Bid it!' }, k_pass: { ar: 'الأحسن باس.', en: 'Better to pass.' }, k_must: { ar: 'اختارو!', en: 'Pick it!' },
+  waiting_f: { ar: '{name} بتلعب…', en: "{name}'s turn…" }, opp_f: { ar: 'خصم', en: 'Opponent' }, partnerLbl_f: { ar: 'زميلتك', en: 'Partner' },
+  wonBid_f: { ar: '{name} سمّت {n} والتسمية عندها', en: '{name} won the bid with {n}' }, wonBid_y: { ar: 'التسمية عندك بـ {n}', en: 'You won the bid with {n}' },
+  forced_f: { ar: 'الكل قالوا باص — الموزّعة {name} مجبورة على 7', en: 'Everyone passed — dealer {name} must play 7' }, forced_y: { ar: 'الكل قالوا باص — إنت الموزّع ومجبور على 7', en: 'Everyone passed — you dealt, so you must play 7' },
+  chance: { ar: 'فرصة التسمية', en: 'Bid chance' },
+  k_bid: { ar: 'فرصتكم {pct}% تجيبو {n} لو الأتو {s}. {do}', en: '{pct}% chance to make {n} with {s} as trump. {do}' },
+  k_go: { ar: 'سمّيها!', en: 'Bid it!' }, k_pass: { ar: 'الأحسن باص.', en: 'Better to pass.' }, k_must: { ar: 'اختارو!', en: 'Pick it!' },
   k_play: { ar: 'العب {card}: {why}', en: 'Play {card}: {why}' },
   k_only: { ar: 'ما عندك غيرها', en: "it's your only legal card" }, k_same: { ar: 'كل أوراقك واحد هنا، ما بتفرق', en: 'your cards are all worth the same here' },
-  k_top: { ar: 'أكبر ورقة باقية في شكلها', en: 'the highest card left in its suit' }, k_trump: { ar: 'احكم وشيل اللمّة', en: 'trump it and take the trick' }, k_draw: { ar: 'طلّع الحكم من يدهم', en: 'pull their trumps out' },
-  k_mate: { ar: 'اللمّة ماشة لشريكك، وفّر ورقك الكبير', en: 'your partner is winning, save your big cards' }, k_win: { ar: 'بتشيل بيها اللمّة بأرخص ورقة', en: 'it wins the trick cheaply' }, k_low: { ar: 'ما بتشيلها، فارمي حاجة ما بتحتاجها', en: "you can't win this one, so throw something small" }, k_lead: { ar: 'أحسن بداية حسب التجارب', en: 'the best lead in my test games' },
+  k_top: { ar: 'أكبر ورقة باقية في بوهيتها', en: 'the highest card left in its suit' }, k_trump: { ar: 'اقطع بالأتو وأكل اليد', en: 'trump it and take the trick' }, k_draw: { ar: 'حِتّ الأتو من يدهم', en: 'pull their trumps out' },
+  k_mate: { ar: 'اليد ماشة لزميلك، وفّر ورقك الكبير', en: 'your partner is winning, save your big cards' }, k_win: { ar: 'بتاكل بيها اليد بأرخص ورقة', en: 'it wins the trick cheaply' }, k_low: { ar: 'ما بتاكلها، فارمي حاجة ما بتحتاجها', en: "you can't win this one, so throw something small" }, k_lead: { ar: 'أحسن بداية حسب التجارب', en: 'the best lead in my test games' },
   rev: { ar: 'مراجعة لعبك', en: 'Your play, reviewed' }, revAcc: { ar: 'دقّتك {n}%', en: 'Accuracy {n}%' },
-  revBad: { ar: 'اللمّة {t}: لعبت دي، والأحسن كانت التانية (فرق النقاط حوالي {d})', en: 'Trick {t}: you played the first, the second was better (about {d} points)' }, revGood: { ar: 'ولا غلطة كبيرة. لعب نضيف!', en: 'No big mistakes. Clean play!' }, revNote: { ar: 'المراجعة بتجرّب 160 توزيعة محتملة، بدون ما تشوف ورق الناس.', en: 'The review tries 160 possible deals, without peeking at anyone’s cards.' },
-  replay: { ar: 'العب نفس الورق تاني', en: 'Replay these cards' }, replayRes: { ar: 'أول مرة: {a} لمّة. المرة دي: {b}. النتيجة الأصلية ما بتتغيّر.', en: 'First time: {a} tricks. This time: {b}. The real score stays the same.' },
-  dayNote: { ar: 'نفس الورق لكل الناس الليلة، ومرة واحدة بس.', en: 'Everyone gets the same cards today, one try only.' }, dayDone: { ar: 'لعبت تحدّي الليلة. ورق جديد بكرة!', en: "You've played today's challenge. New cards tomorrow!" }, dayRes: { ar: 'نتيجتكم: {d} نقطة، {t} لمّة', en: 'Your result: {d} points, {t} tricks' }, streak: { ar: 'أيام ورا بعض: {n}', en: 'Days in a row: {n}' },
+  revBad: { ar: 'اليد {t}: لعبت دي، والأحسن كانت التانية (فرق النقاط حوالي {d})', en: 'Trick {t}: you played the first, the second was better (about {d} points)' }, revGood: { ar: 'ولا غلطة كبيرة. لعب نضيف!', en: 'No big mistakes. Clean play!' }, revNote: { ar: 'المراجعة بتجرّب 160 توزيعة محتملة، بدون ما تشوف ورق الناس.', en: 'The review tries 160 possible deals, without peeking at anyone’s cards.' },
+  replay: { ar: 'العب نفس الورق تاني', en: 'Replay these cards' }, replayRes: { ar: 'أول مرة: {a} يد. المرة دي: {b}. النتيجة الأصلية ما بتتغيّر.', en: 'First time: {a} tricks. This time: {b}. The real score stays the same.' },
+  dayNote: { ar: 'نفس الورق لكل الناس الليلة، ومرة واحدة بس.', en: 'Everyone gets the same cards today, one try only.' }, dayDone: { ar: 'لعبت تحدّي الليلة. ورق جديد بكرة!', en: "You've played today's challenge. New cards tomorrow!" }, dayRes: { ar: 'نتيجتكم: {d} نقطة، {t} يد', en: 'Your result: {d} points, {t} tricks' }, streak: { ar: 'أيام ورا بعض: {n}', en: 'Days in a row: {n}' },
   share: { ar: 'انسخ النتيجة', en: 'Copy result' }, copied: { ar: 'اتنسخت، أرسلها لأصحابك', en: 'Copied, send it to your friends' }, free: { ar: 'لعبة عادية', en: 'Normal game' },
-  us: { ar: 'نحنا', en: 'Us' },
+  learn: { ar: 'اتعلّم الويست', en: 'Learn West' }, gStart: { ar: 'علّمني خطوة بخطوة', en: 'Teach me step by step' }, gKnow: { ar: 'بعرف ألعب', en: 'I know how to play' },
+  gHi: { ar: '<h2>أول مرة تلعب ويست؟</h2><p>في 8 خطوات قصيرة بتعرف التسمية والأتو والنقاط، وبتجرّب بنفسك.</p>', en: '<h2>New to West?</h2><p>Eight short steps teach you bidding, trump and scoring, and you try each one yourself.</p>' },
+  gStep: { ar: 'الخطوة {n} من {t}', en: 'Step {n} of {t}' }, gNext: { ar: 'التالي', en: 'Next' }, gBack: { ar: 'رجوع', en: 'Back' }, gPlay: { ar: 'يلا نلعب', en: "Let's play" }, gTap: { ar: 'جرّب: اضغط على إجابتك.', en: 'Try it: tap your answer.' },
+  s_S: { ar: 'أسود', en: 'Spades' }, s_H: { ar: 'هارت', en: 'Hearts' }, s_D: { ar: 'ديناري', en: 'Diamonds' }, s_C: { ar: 'شيريا', en: 'Clubs' },
+  us: { ar: 'نحن', en: 'Us' },
   them: { ar: 'هم', en: 'Them' },
   dealer: { ar: 'موزّع', en: 'Dealer' },
-  partnerLbl: { ar: 'شريكك', en: 'Partner' },
+  partnerLbl: { ar: 'زميلك', en: 'Partner' },
   opp: { ar: 'خصم', en: 'Opponent' },
-  bidLbl: { ar: 'الطلب', en: 'Bid' },
-  trumpLbl: { ar: 'الحكم', en: 'Trump' },
-  tricksLbl: { ar: 'اللمّات نحنا / هم', en: 'Tricks us / them' },
+  bidLbl: { ar: 'التسمية', en: 'Bid' },
+  trumpLbl: { ar: 'الأتو', en: 'Trump' },
+  tricksLbl: { ar: 'الأيادي نحن / هم', en: 'Tricks us / them' },
   target: { ar: 'الهدف', en: 'Target' },
-  nt: { ar: 'صن', en: 'NT' },
-  pass: { ar: 'باس', en: 'Pass' },
-  yourBid: { ar: 'طلبك كم؟ (اللمّات البتجيبها إنت وشريكك)', en: 'Your bid? (tricks you and your partner will take)' },
-  chooseTrump: { ar: 'اختار الحكم', en: 'Choose trump' },
-  ntNote: { ar: 'صن يعني بدون حكم، والنقاط دبل', en: 'No trump = points doubled' },
+  nt: { ar: 'بدون أتو', en: 'NT' },
+  pass: { ar: 'باص', en: 'Pass' },
+  yourBid: { ar: 'حتسمّي كم؟ (الأيادي البتاكلوها إنت وزميلك)', en: 'Your bid? (tricks you and your partner will take)' },
+  chooseTrump: { ar: 'اختار الأتو', en: 'Choose trump' },
+  ntNote: { ar: 'بدون أتو: النقاط دبل', en: 'No trump = points doubled' },
   yourTurn: { ar: 'دورك — العب ورقة', en: 'Your turn — play a card' },
   waiting: { ar: '{name} بلعب…', en: "{name}'s turn…" },
-  forced: { ar: 'الكل قالوا باس — الموزّع {name} مجبور على 7', en: 'Everyone passed — dealer {name} must play 7' },
-  wonBid: { ar: '{name} شال الطلب بـ {n}', en: '{name} won the bid with {n}' },
-  e_mustFollow: { ar: 'لازم تلعب من نفس الشكل', en: 'You must follow suit' },
+  forced: { ar: 'الكل قالوا باص — الموزّع {name} مجبور على 7', en: 'Everyone passed — dealer {name} must play 7' },
+  wonBid: { ar: '{name} سمّى {n} والتسمية عندو', en: '{name} won the bid with {n}' },
+  e_mustFollow: { ar: 'لازم تلعب من نفس البوهية', en: 'You must follow suit' },
   e_notYourTurn: { ar: 'ما دورك يا زول', en: "It's not your turn" },
-  made: { ar: '{team} جابوا طلبهم ({t} من {n})', en: '{team} made it ({t} of {n})' },
-  failed: { ar: '{team} وقعوا ({t} من {n})', en: '{team} went down ({t} of {n})' },
-  kaboot: { ar: 'كبوت! شالوا الـ 13 لمّة كلهن', en: 'Kaboot! All 13 tricks' },
-  usTeam: { ar: 'إنت وشريكك', en: 'You & partner' },
+  made: { ar: '{team} جابوا تسميتهم ({t} من {n})', en: '{team} made it ({t} of {n})' },
+  failed: { ar: '{team} سقطوا ({t} من {n})', en: '{team} went down ({t} of {n})' },
+  kaboot: { ar: 'سيك! أكلوا الـ 13 يد كلهن', en: "Sik! All 13 tricks" },
+  made_y: { ar: 'جبتو تسميتكم ({t} من {n})', en: 'You made your bid ({t} of {n})' }, failed_y: { ar: 'سقطتو ({t} من {n})', en: 'You went down ({t} of {n})' },
+  usTeam: { ar: 'إنت وزميلك', en: 'You & partner' },
   themTeam: { ar: 'الخصوم', en: 'Opponents' },
-  thisHand: { ar: 'الدور ده', en: 'This hand' },
+  thisHand: { ar: 'الشوتة دي', en: 'This hand' },
   total: { ar: 'المجموع', en: 'Total' },
-  nextHand: { ar: 'الدور الجاي', en: 'Next hand' },
+  nextHand: { ar: 'الشوتة الجاية', en: 'Next hand' },
   youWin: { ar: 'كسبتو اللعبة! مبروك', en: 'You won the game!' },
   youLose: { ar: 'خسرتو المرة دي — المرة الجاية إن شاء الله', en: 'You lost the game — better luck next time' },
   playAgain: { ar: 'نلعب تاني', en: 'Play again' },
-  noLast: { ar: 'لسّه ما في لمّة', en: 'No previous trick yet' },
-  wonBy: { ar: 'شالها {name}', en: 'Won by {name}' }, wonBy_f: { ar: 'شالتها {name}', en: 'Won by {name}' }, wonBy_y: { ar: 'إنت شلتها', en: 'You won it' },
+  noLast: { ar: 'لسّه ما في يد اتلعبت', en: 'No previous trick yet' },
+  wonBy: { ar: 'أكلها {name}', en: 'Won by {name}' }, wonBy_f: { ar: 'أكلتها {name}', en: 'Won by {name}' }, wonBy_y: { ar: 'إنت أكلتها', en: 'You won it' },
   confirmNew: { ar: 'داير تبدأ لعبة جديدة؟ اللعبة دي حتضيع.', en: 'Start a new game? The current game will be lost.' },
   saveNew: { ar: 'احفظ وابدأ من جديد', en: 'Save & start new game' },
-  targetSet: { ar: 'نقاط الكسب', en: 'Points to win' },
+  targetSet: { ar: 'القيم بينتهي', en: 'Game ends' }, f25: { ar: 'عند 25 أو -25', en: 'At 25 or -25' }, f31: { ar: 'عند 31 أو -31', en: 'At 31 or -31' }, h5: { ar: 'بعد 5 شوتات', en: 'After 5 hands' }, h13: { ar: 'بعد 13 شوتة', en: 'After 13 hands' },
   level: { ar: 'الصعوبة', en: 'Difficulty' },
-  handCol: { ar: 'الدور', en: 'Hand' },
+  handCol: { ar: 'الشوتة', en: 'Hand' },
   wRules: { ar: `<h2>قوانين الويست</h2>
-<p>لعبة لمّات بالشراكة: أربعة لعّيبة، إنت وشريكك (الفوق) ضد اتنين. كوتشينة واحدة 52 ورقة، كل زول 13 ورقة. اللعب ماشي عكس الساعة (لليمين).</p>
-<h3>الطلب</h3><p>كل زول بيطلب كم لمّة حيجيبها هو وشريكه: من 7 لـ 13، ولا بيقول «باس». كل طلب لازم يكون أعلى من القبلو. الزول القال باس بيطلع من الطلب. لو الكل قالوا باس، الموزّع مجبور على 7.</p>
-<h3>الحكم</h3><p>صاحب أعلى طلب بيختار الحكم (شكل بيغلب كل الأشكال) ولا «صن» يعني بدون حكم — والصن نقاطو دبل.</p>
-<h3>اللعب</h3><p>صاحب الطلب بيبدأ أول لمّة. لازم تلعب من نفس الشكل لو عندك. لو ما عندك، بتقدر تحكم ولا ترمي أي ورقة. أكبر حكم بيشيل اللمّة، ولو ما في حكم أكبر ورقة من الشكل الأول. الآص أكبر ورقة.</p>
-<h3>النقاط</h3><ul><li>لو الفريق جاب طلبو: بياخد عدد لمّاتو (دبل في الصن).</li><li>لو وقع: بينخصم منو رقم الطلب، والخصوم بياخدوا لمّاتهم.</li><li>كبوت (الـ 13 لمّة كلهن): 26 نقطة.</li></ul>
-<h3>منو البكسب؟</h3><p>أول فريق يوصل 31 نقطة (بتقدر تغيّرها من الإعدادات) بيكسب.</p>
-<p class="sub">قوانين الويست بتختلف من بيت لبيت؛ دي النسخة المشهورة وبتقدر تعدّلها.</p>`,
+<p>أربعة لعّيبة: إنت وزميلك القاعد قدّامك، ضد اتنين. كوتشينة واحدة 52 ورقة، كل زول 13 ورقة. اللعب ماشي على اليمين.</p>
+<h3>التسمية</h3><p>كل زول بيسمّي كم يد حياكلها هو وزميلو: من 7 لـ 13، ولا بيقول «باص». كل تسمية لازم تكون أعلى من القبلها. القال باص بيطلع من التسمية. لو الكل قالوا باص، الموزّع مجبور على 7.</p>
+<h3>الأتو</h3><p>صاحب أعلى تسمية بيختار الأتو: البوهية البتاكل كل البوهيات التانية. ولا بيلعب «بدون أتو» والنقاط دبل.</p>
+<h3>اللعب</h3><p>صاحب التسمية بيبدأ أول يد، والبياكل اليد بيبدأ البعدها. لازم تلعب من نفس البوهية لو عندك. لو ما عندك، ممكن تقطع بالأتو ولا ترمي أي ورقة. أكبر أتو بياكل اليد، ولو ما في أتو بتاكلها أكبر ورقة من البوهية البدت.</p>
+<h3>النقاط</h3><ul><li>لو جبتو التسمية: بتاخدو عدد الأيادي الأكلتوها (دبل لو بدون أتو).</li><li>لو سقطتو: بينخصم منكم رقم التسمية، والخصوم بياخدوا أياديهم.</li><li>سيك (الـ 13 يد كلهن): بيكسب القيم كلو طوالي.</li></ul>
+<h3>الفورة</h3><p>أول فريق يصل 25 نقطة بيكسب، والبيصل -25 بيخسر. من الإعدادات بتقدر تلعب بعدد شوتات محدد.</p>
+<p class="sub">قوانين الويست بتختلف من بيت لبيت.</p>`,
   en: `<h2>West rules</h2>
-<p>A partnership trick-taking game: 4 players, you and your partner (top) against two opponents. One 52-card deck, 13 cards each. Play goes counter-clockwise (to the right).</p>
-<h3>Bidding</h3><p>Each player bids how many tricks they and their partner will take: 7 to 13, or "Pass". Each bid must beat the last one. Once you pass you're out of the bidding. If everyone passes, the dealer must play 7.</p>
-<h3>Trump</h3><p>The highest bidder picks the trump suit (beats all other suits) or "No trump" — which scores double.</p>
-<h3>Play</h3><p>The bid winner leads the first trick. You must follow suit if you can. If you can't, you may trump or throw any card. Highest trump wins the trick, otherwise the highest card of the suit led. Ace is high.</p>
-<h3>Scoring</h3><ul><li>Bidding team makes its bid: scores the tricks it took (×2 in No trump).</li><li>Fails: loses the bid amount, and the opponents score their tricks.</li><li>Kaboot (all 13 tricks): 26 points.</li></ul>
-<h3>Winning</h3><p>First team to 31 points (changeable in Settings) wins.</p>
-<p class="sub">West house rules vary from family to family; this is a common version and can be tuned.</p>` },
+<p>Four players: you and your partner (<i>zameel</i>), sitting opposite you, against two. One 52-card deck, 13 cards each. Play goes to the right.</p>
+<h3>Bidding (tasmiya)</h3><p>Each player names how many tricks they and their partner will take: 7 to 13, or "Pass". Each bid must beat the last one. Once you pass you're out of the bidding. If everyone passes, the dealer must play 7.</p>
+<h3>Trump (atu)</h3><p>The highest bidder picks trump, the suit that beats all the others, or plays "No trump" for double points.</p>
+<h3>Play</h3><p>The bidder leads the first trick, and whoever wins a trick leads the next. You must follow suit if you can. If you can't, you may trump or throw any card. The highest trump wins the trick, otherwise the highest card of the suit led.</p>
+<h3>Scoring</h3><ul><li>Bid made: score the tricks you took (double in No trump).</li><li>Bid failed: lose the bid amount, and the opponents score their tricks.</li><li>Sik (all 13 tricks): wins the whole game on the spot.</li></ul>
+<h3>Winning</h3><p>First team to 25 points wins, and a team that drops to -25 loses. In Settings you can play a fixed number of hands instead.</p>
+<p class="sub">West rules vary from house to house.</p>` },
 });
 
-const DEFAULTS = { target: 31, level: 'normal', speed: 'normal' };
+const DEFAULTS = { len: 'f25', level: 'normal', speed: 'normal' };
 let S = M.loadSettings('west', DEFAULTS);
 let G = null, names = [], bubbles = ['', '', '', ''], hintId = null, botToken = 0;
 let coachMsg = '', chance = null, chanceKey = '', think = null, review = [], firstTry = null, day = false, origin = new Map(), after = [];
@@ -203,7 +224,7 @@ const $ = id => document.getElementById(id);
 const pname = i => (i === ME ? M.t('you') : M.nm(names[i]));
 const suitHtml = s => s === 'NT' ? `<span class="trumpSym">${M.t('nt')}</span>` : `<span class="trumpSym">${Deck.suitSvg(s, 24)}</span>`;
 const who = i => (i === ME ? 'you' : names[i]);
-const suitTxt = s => s === 'NT' ? M.t('nt') : M.SYM[s];
+const suitTxt = s => s === 'NT' ? M.t('nt') : M.t('s_' + s);
 
 function newGame(daily = false) {
   botToken++; day = daily;
@@ -211,7 +232,7 @@ function newGame(daily = false) {
   for (let i = crew.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [crew[i], crew[j]] = [crew[j], crew[i]]; }
   names = [null, ...crew.slice(0, 3)];
   Fun.seatPeople(names);
-  G = new WestEngine.WestGame({ target: daily ? 999 : +S.target, level: daily ? 'normal' : S.level, bold: names.map(n => (n ? n.bold * .7 : 0)), rng: daily ? r : undefined });
+  G = new WestEngine.WestGame({ target: daily ? 999 : S.len[0] === 'f' ? +S.len.slice(1) : 25, hands: !daily && S.len[0] === 'h' ? +S.len.slice(1) : 0, level: daily ? 'normal' : S.level, bold: names.map(n => (n ? n.bold * .7 : 0)), rng: daily ? r : undefined });
   G.on(onEvent); firstTry = null;
   if (!daily && location.hash) history.replaceState(null, '', location.pathname + location.search);
   startHand();
@@ -269,7 +290,7 @@ function render() {
   if (!G) return;
   const before = Fun.snap();
   M.applyI18n();
-  $('handInfo').textContent = G.practice ? M.t('practice') : day ? M.t('daily') : M.t('handN', { n: G.handNo, t: G.o.target });
+  $('handInfo').textContent = G.practice ? M.t('practice') : day ? M.t('daily') : M.t(G.o.hands ? 'handOf' : 'handN', { n: G.handNo, t: G.o.hands || G.o.target });
   if (G.trump && G.phase === 'play') { const k = G.played.length + (G.trickDone ? 'd' : ''); if (k !== chanceKey) { chanceKey = k; chance = Math.round(G.makeChance(ME, 160) * 100); } }
   const dt = G.declarer != null ? WestEngine.team(G.declarer) : null;
   $('info').innerHTML = `
@@ -304,7 +325,7 @@ function render() {
     ov.innerHTML = `<div class="choose"><h3>${M.t('yourBid')}</h3><div class="grid">${btns}<button class="ghost" data-bid="0">${M.t('pass')}</button></div></div>`;
     ov.querySelectorAll('[data-bid]').forEach(b => b.onclick = () => act(() => G.bid(ME, +b.dataset.bid)));
   } else if (G.phase === 'trump' && G.declarer === ME) {
-    const btns = M.SUITS.map(s => `<button class="suitBtn" data-s="${s}" aria-label="${s}">${Deck.suitSvg(s, 26, M.isRed(s) ? '#a51d24' : '#1d1a18')}</button>`).join('') + `<button data-s="NT">${M.t('nt')}</button>`;
+    const btns = M.SUITS.map(s => `<button class="suitBtn" data-s="${s}" >${Deck.suitSvg(s, 26, M.isRed(s) ? '#a51d24' : '#1d1a18')}<small>${M.t('s_' + s)}</small></button>`).join('') + `<button data-s="NT">${M.t('nt')}</button>`;
     ov.innerHTML = `<div class="choose"><h3>${M.t('chooseTrump')}</h3><div class="grid">${btns}</div><div class="sub">${M.t('ntNote')}</div></div>`;
     ov.querySelectorAll('[data-s]').forEach(b => b.onclick = () => act(() => G.chooseTrump(ME, b.dataset.s)));
   }
@@ -374,8 +395,8 @@ async function runBots() {
 async function showHandEnd(ev) {
   const dt = WestEngine.team(ev.declarer);
   const teamName = dt === 0 ? M.t('usTeam') : M.t('themTeam');
-  let head = `<h2>${M.t(ev.made ? 'made' : 'failed', { team: teamName, t: ev.tricks[dt], n: ev.bid })}</h2>`;
-  if (ev.tricks[dt] === 13) head += `<h3>${M.t('kaboot')}</h3>`;
+  let head = `<h2>${M.tg(ev.made ? 'made' : 'failed', dt === 0 ? 'you' : null, { team: teamName, t: ev.tricks[dt], n: ev.bid })}</h2>`;
+  if (ev.tricks[0] === 13 || ev.tricks[1] === 13) head += `<h3>${M.t('kaboot')}</h3>` + (ev.over ? `<p>${M.t('sikEnd')}</p>` : '');
   head += `<p>${M.t('bidLbl')}: ${ev.bid} · ${pname(ev.declarer)} · ${M.t('trumpLbl')}: ${suitTxt(ev.trump)}</p>`;
   const tbl = `<table><tr><th></th><th>${M.t('us')}</th><th>${M.t('them')}</th></tr>
     <tr><td>${M.t('tricksLbl')}</td><td>${ev.tricks[0]}</td><td>${ev.tricks[1]}</td></tr>
@@ -467,7 +488,7 @@ function showScores() {
 }
 async function showSettings() {
   const opt = (k, lbl, vals, lab) => `<label class="row"><span>${M.t(lbl)}</span><select data-k="${k}">${vals.map(v => `<option value="${v}" ${String(S[k]) === String(v) ? 'selected' : ''}>${lab ? lab(v) : v}</option>`).join('')}</select></label>`;
-  const html = `<h2>${M.t('settings')}</h2>` + opt('target', 'targetSet', [21, 31, 41, 61]) +
+  const html = `<h2>${M.t('settings')}</h2>` + opt('len', 'targetSet', ['f25', 'f31', 'h5', 'h13'], v => M.t(v)) +
     opt('level', 'level', ['easy', 'normal', 'hard', 'master'], v => M.t(v)) + opt('speed', 'speed', ['slow', 'normal', 'fast'], v => M.t(v));
   const res = await M.modal(html, [
     { label: M.t('cancel'), value: null, cls: 'ghost' },
@@ -476,18 +497,75 @@ async function showSettings() {
   if (res) { S = Object.assign(S, res); M.saveSettings('west', S); newGame(); }
 }
 
+// ---------- beginner guide: 8 small lessons, the player taps real cards to answer ----------
+const L2 = (ar, en) => ({ ar, en });
+const cd = x => ({ id: 'g' + x, r: +x.slice(1), s: x[0] });
+const GUIDE = [
+  { h: L2('إنت وزميلك', 'You and your partner'), p: L2('الويست بين فريقين. زميلك قاعد قدّامك، والخصمين على يمينك وشمالك. كل زول بيستلم 13 ورقة.', 'West is two against two. Your partner (zameel) sits opposite you, with an opponent on each side. Everyone gets 13 cards.'),
+    html: () => { const a = M.getLang() === 'ar', me = a ? 'إنت' : 'You', z = a ? 'زميلك' : 'Partner', o = a ? 'خصم' : 'Opponent'; return `<div class="tbl"><b></b><span class="mine">${z}</span><b></b><span>${o}</span><b></b><span>${o}</span><b></b><span class="mine">${me}</span><b></b></div>`; } },
+  { h: L2('الورق والبوهيات', 'Cards and suits'), p: L2('الآص أكبر ورقة، وبعدو الشايب، البت، الولد، العشرة، ونازل لحد الاتنين. «البوهية» هي نوع الورقة، وهم أربعة:', 'The ace is highest, then king (shayib), queen (bit), jack (walad), ten, down to two. There are four suits (bohiya), and these are their Sudanese names:'),
+    show: ['S1', 'H13', 'D12', 'C11'], lab: { S1: L2('أسود', 'Aswad'), H13: L2('هارت', 'Hart'), D12: L2('ديناري', 'Dinari'), C11: L2('شيريا', 'Shiriya') } },
+  { h: L2('كيف تاكل اليد؟', 'How to win a trick'), p: L2('كل زول بيرمي ورقة، والأربعة ورقات اسمهم «يد». أكبر ورقة من البوهية البدت بتاكل اليد. هنا البداية كانت تسعة هارت، وما في أتو. منو الأكل اليد؟', 'Each player throws one card, and the four cards together are a trick (yad). The highest card of the suit that was led wins it. Here the 9 of hearts was led, and there is no trump. Which card wins?'),
+    pick: ['H9', 'H13', 'S1', 'H4'], ok: ['H13'], yes: L2('صاح! الشايب أكبر هارت في اليد. الآص أسود، يعني من بوهية تانية وما بياكل.', 'Right! The king is the highest heart. The ace is a spade, a different suit, so it cannot win.'), no: L2('لا، عاين للهارت بس. منو أكبر واحدة فيهم؟', 'Not that one. Look only at the hearts. Which is highest?') },
+  { h: L2('اتبع البوهية', 'Follow suit'), p: L2('لو عندك من البوهية البدت، لازم تلعب منها. الخصم بدا بعشرة ديناري، ودي أوراقك. تقدر تلعب شنو؟', 'If you have the suit that was led, you must play it. An opponent led the 10 of diamonds and this is your hand. Which card may you play?'),
+    lead: ['D10'], pick: ['S1', 'H7', 'D12', 'C5'], ok: ['D12'], yes: L2('تمام! عندك ديناري، فلازم تلعبو. وكمان البت بتغلب العشرة.', 'Exactly! You have a diamond, so you must play it. And the queen beats the ten.'), no: L2('ما بتنفع، لأنو عندك ديناري في يدك.', "Not allowed, because you have a diamond in your hand.") },
+  { h: L2('الأتو', 'Trump (atu)'), p: L2('الأتو بوهية بتاكل كل البوهيات التانية، حتى الاتنين منها بتاكل الآص. الأتو هنا هارت، والبداية آص شيريا، وإنت ما عندك شيريا. كيف تاكل اليد؟', 'Trump is the suit that beats all the others. Even its two beats an ace. Here trump is hearts, the ace of clubs was led, and you have no clubs. How do you win the trick?'),
+    lead: ['C1'], pick: ['S13', 'H3', 'D9'], ok: ['H3'], yes: L2('قطعتها! تلاتة الأتو أكلت الآص. تذكّر: بتقطع بس لو ما عندك من البوهية البدت.', 'You trumped it! The 3 of trump beats the ace. Remember, you can only do this when you have none of the suit led.'), no: L2('مسموح ليك ترميها، لكن ما بتاكل اليد. جرّب الأتو.', "You may throw that, but it won't win. Try trump.") },
+  { h: L2('التسمية', 'Bidding (tasmiya)'), p: L2('قبل اللعب بتسمّي كم يد حتاكلوها إنت وزميلك، من 7 لـ 13، ولا بتقول «باص». حسبة سريعة: عدد ورقك في أطول بوهية زايد 3. حتسمّي كم هنا؟', 'Before play, you name how many tricks you and your partner will win, from 7 to 13, or say Pass. Quick rule of thumb: count your longest suit and add 3. What would you bid here?'),
+    fan: ['S1', 'S13', 'S12', 'S9', 'S6', 'H1', 'H8', 'H3', 'D13', 'D7', 'D4', 'C5', 'C2'], opts: [['pass', L2('باص', 'Pass')], ['8', L2('8', '8')], ['12', L2('12', '12')]], ok: ['8'], yes: L2('حريف! خمسة أسود زايد 3 = 8، والأسود هو الأتو. الحسبة دي بداية بس، والورق الكبير بيزيد فرصتك.', 'Nice! Five spades plus 3 is 8, with spades as trump. It is only a starting point, and high cards improve your chances.'), no: L2('عِد الأسود: خمسة ورقات وفيهم كبار. زيد عليهم 3.', 'Count the spades: five, including big ones. Now add 3.') },
+  { h: L2('النقاط', 'Scoring'), p: L2('لو جبتو تسميتكم، بتاخدو عدد الأيادي الأكلتوها. ولو سقطتو، بينخصم منكم رقم التسمية. سمّيتو 8 وأكلتو 6 بس. نقاطكم كم؟', 'Make your bid and you score the tricks you took. Fail and you lose the number you bid. You bid 8 but took only 6. What do you score?'),
+    opts: [['6', L2('+6', '+6')], ['-8', L2('-8', '-8')], ['-2', L2('-2', '-2')]], ok: ['-8'], yes: L2('بالظبط، ناقص 8. والخصوم بياخدوا السبعة أيادي الأكلوها. عشان كده ما تسمّي عالي ساي! القيم بينتهي لمن فريق يصل 25 أو -25.', 'Exactly, minus 8, and the opponents score the 7 tricks they took. So never bid high for nothing! The game ends when a team reaches 25 or -25.'), no: L2('لا، سقطتو. الخصم بيكون برقم التسمية كلو.', 'No, you failed, so you lose the whole number you bid.') },
+  { h: L2('كلام الطربيزة', 'Table talk'), p: L2('الكلمات البتسمعها في كل قيم:', 'The words you will hear in every game:'),
+    words: [[L2('زميل', 'Zameel'), L2('شريكك في الفريق', 'Your partner')], [L2('شوتة', 'Shoota'), L2('توزيعة كاملة، 13 يد', 'One full deal of 13 tricks')], [L2('يد', 'Yad'), L2('أربعة ورقات، واحدة من كل زول', 'A trick: one card from each player')], [L2('أتو', 'Atu'), L2('البوهية البتاكل الباقي', 'The trump suit')], [L2('باص', 'Bas'), L2('ما داير تسمّي', 'Pass, no bid')], [L2('حتّ الأتو', 'Hitt al-atu'), L2('تلعب أتو عشان يخلص من يد الخصوم', "Leading trump to empty the opponents' hands of it")], [L2('سيك', 'Sik'), L2('فريق أكل الـ 13 يد كلهن، وكسب القيم', 'One team takes all 13 tricks and wins the game')], [L2('فورة', 'Foora'), L2('النقاط البينتهي عندها القيم', 'The score that ends the game')], [L2('كيشة', 'Keesha'), L2('لعّيب ضعيف، وإنت خلاص ما منهم', 'A weak player, which is no longer you')]] },
+];
+function learn() {
+  document.querySelectorAll('.modal-back.guide').forEach(e => e.remove());
+  let n = 0;
+  const back = document.createElement('div'); back.className = 'modal-back guide';
+  back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" tabindex="-1"></div>';
+  const box = back.firstChild; document.body.appendChild(back);
+  const done = () => { window.removeEventListener('langchange', draw); back.remove(); };
+  back.onkeydown = e => { if (e.key === 'Escape') done(); };
+  const face = x => M.cardEl(cd(x), { size: 'sm' }).outerHTML;
+  function draw() {
+    const g = GUIDE[n], T = o => o[M.getLang()], last = n === GUIDE.length - 1;
+    let h = `<div class="gk"><span class="stepno">${M.t('gStep', { n: n + 1, t: GUIDE.length })}</span><h2>${T(g.h)}</h2><p>${T(g.p)}</p>`;
+    if (g.html) h += g.html();
+    if (g.show) h += `<div class="row">${g.show.map(x => `<span class="pickc still">${face(x)}${T(g.lab[x])}</span>`).join('')}</div>`;
+    if (g.lead) h += `<div class="row">${g.lead.map(face).join('')}</div>`;
+    if (g.fan) h += `<div class="row fan">${g.fan.map(face).join('')}</div>`;
+    if (g.pick) h += `<div class="row">${g.pick.map(x => `<button class="pickc" data-a="${x}" aria-label="${M.cardName(cd(x))}">${face(x)}</button>`).join('')}</div>`;
+    if (g.opts) h += `<div class="opts">${g.opts.map(([v, l]) => `<button class="ghost" data-a="${v}"><bdi dir="ltr">${T(l)}</bdi></button>`).join('')}</div>`;
+    if (g.words) h += `<dl>${g.words.map(([a, b]) => `<dt>${T(a)}</dt><dd>${T(b)}</dd>`).join('')}</dl>`;
+    if (g.ok) h += `<p class="say2" aria-live="polite">${M.t('gTap')}</p>`;
+    h += `</div><div class="dots">${GUIDE.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div><div class="btns"><button class="ghost" data-go="x">${M.t('close')}</button>${n ? `<button class="ghost" data-go="b">${M.t('gBack')}</button>` : ''}<button data-go="n">${M.t(last ? 'gPlay' : 'gNext')}</button></div>`;
+    box.innerHTML = h; box.scrollTop = 0; box.focus({ preventScroll: true });
+    box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const ok = g.ok.includes(b.dataset.a), say = box.querySelector('.say2');
+      b.classList.add(ok ? 'yes' : 'no'); say.textContent = T(ok ? g.yes : g.no); say.classList.toggle('good', ok);
+      if (ok) { M.sfx.meld(); box.querySelectorAll('[data-a]').forEach(x => { x.disabled = true; if (x !== b) x.classList.add('no'); }); } else M.sfx.error();
+    });
+    box.querySelector('[data-go="x"]').onclick = done;
+    const bk = box.querySelector('[data-go="b"]'); if (bk) bk.onclick = () => { n--; draw(); };
+    box.querySelector('[data-go="n"]').onclick = () => { if (last) done(); else { n++; draw(); } };
+  }
+  window.addEventListener('langchange', draw); draw();
+}
+$('learnBtn').onclick = learn;
 $('hintBtn').onclick = hint;
 $('lastBtn').onclick = showLast;
 $('dailyBtn').onclick = openDaily;
 $('scoreBtn').onclick = showScores;
-$('rulesBtn').onclick = () => M.modal(M.t('wRules'), [{ label: M.t('close'), value: 1 }]);
+$('rulesBtn').onclick = async () => { if (await M.modal(M.t('wRules'), [{ label: M.t('learn'), value: 2, cls: 'ghost' }, { label: M.t('close'), value: 1 }]) === 2) learn(); };
 $('setBtn').onclick = showSettings;
 $('newBtn').onclick = async () => { if (await M.modal(`<p>${M.t('confirmNew')}</p>`, [{ label: M.t('cancel'), value: false, cls: 'ghost' }, { label: M.t('newGame'), value: true }])) newGame(); };
 window.addEventListener('langchange', () => { clearCoach(); render(); });
 window.addEventListener('DOMContentLoaded', () => {
   if (location.hash === '#daily') { const d = Fun.daily.today(); if (d) { newGame(); return dayResult(d); } return openDaily(); }
+  const wantLearn = location.hash === '#learn';
   newGame();
-  if (!localStorage.getItem('majlis.west.seenRules')) { localStorage.setItem('majlis.west.seenRules', '1'); M.modal(M.t('wRules'), [{ label: M.t('start'), value: 1 }]); }
+  if (wantLearn) { localStorage.setItem('majlis.west.seenRules', '1'); return learn(); }
+  if (!localStorage.getItem('majlis.west.seenRules')) { localStorage.setItem('majlis.west.seenRules', '1'); M.modal(M.t('gHi'), [{ label: M.t('gKnow'), value: 1, cls: 'ghost' }, { label: M.t('gStart'), value: 2 }]).then(v => v === 2 && learn()); }
 });
 </script>
 </body>

@@ -106,7 +106,7 @@ const Deck = (() => {
   // ---------- the six players ----------
   // style: how they play. voice: which lines they like. f: woman (for Arabic grammar)
   const PEOPLE = [
-    { id: 'hamid', ar: 'حامد', en: 'Hamid', trait: 'gambler', bold: .8, bio: { ar: 'مغامر: بيطلب عالي وبيستنى الحريق', en: 'Gambler: bids high, waits for the Hareeg' } },
+    { id: 'hamid', ar: 'حامد', en: 'Hamid', trait: 'gambler', bold: .8, bio: { ar: 'مغامر: بيسمّي عالي وبيستنى الحريق', en: 'Gambler: bids high, waits for the Hareeg' } },
     { id: 'amna', ar: 'آمنة', en: 'Amna', f: 1, trait: 'careful', bold: -.3, bio: { ar: 'حسّابة: ما بتخلّي ورقة غالية في يدها', en: 'Careful: never keeps expensive cards' } },
     { id: 'babiker', ar: 'بابكر', en: 'Babiker', trait: 'careful', bold: -.5, bio: { ar: 'الحاج الهادي: ما بيستعجل أبداً', en: 'Calm elder: never in a hurry' } },
     { id: 'awadiya', ar: 'عوضية', en: 'Awadiya', f: 1, trait: 'gambler', bold: .5, bio: { ar: 'ست الشاي: كلامها كتير وحريقها أكتر', en: 'The tea lady: talks a lot, burns a lot' } },

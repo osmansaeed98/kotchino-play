@@ -65,7 +65,7 @@
 
   class WestGame {
     constructor(opts = {}) {
-      this.o = Object.assign({ target: 31, level: 'normal', minBid: 7 }, opts);
+      this.o = Object.assign({ target: 25, hands: 0, level: 'normal', minBid: 7 }, opts);
       this.scores = [0, 0];
       this.dealer = Math.floor((this.o.rng || Math.random)() * 4);
       this.handNo = 0;
@@ -199,9 +199,12 @@
       if (!this.practice) this.history.push(rec);
       this.phase = 'handEnd';
       const top = Math.max(...this.scores);
-      if (!this.practice && top >= this.o.target && this.scores[0] !== this.scores[1]) {
+      // The game ends at +target or -target, after a fixed number of hands if one is set, or at once on a sik (all 13 tricks).
+      const low = Math.min(...this.scores), sik = this.tricks[0] === 13 ? 0 : this.tricks[1] === 13 ? 1 : null;
+      const done = this.o.hands ? this.history.length >= this.o.hands : top >= this.o.target || low <= -this.o.target;
+      if (!this.practice && (sik !== null || (done && this.scores[0] !== this.scores[1]))) {
         this.over = true;
-        this.winnerTeam = this.scores[0] > this.scores[1] ? 0 : 1;
+        this.winnerTeam = sik !== null ? sik : this.scores[0] > this.scores[1] ? 0 : 1;
       }
       this.emit('handEnd', { ...rec, over: this.over, winnerTeam: this.winnerTeam });
     }
