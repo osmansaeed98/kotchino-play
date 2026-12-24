@@ -29,7 +29,8 @@ const Table = (() => {
     e_wait: { ar: 'ثانية، لعبتك ماشة…', en: 'One second, sending your move…' }, say: { ar: 'قول حاجة', en: 'Say something' }, waitNext: { ar: 'سيد الغرفة بيبدا الجاية', en: 'The host starts the next one' },
     pick2: { ar: 'تلعبو شنو؟', en: 'Which game?' }, learnQ: { ar: 'تتعلّم شنو؟', en: 'What do you want to learn?' },
   });
-  const TALK = [{ ar: 'يلا يا زول!', en: 'Come on!' }, { ar: 'تسلم يا زميل', en: 'Well played, partner' }, { ar: 'ما تستعجل، خد راحتك', en: 'Take your time' }, { ar: 'ههههه', en: 'Hahaha' }, { ar: 'يا ساتر!', en: 'Oh no!' }, { ar: 'دي شنو الحركة دي؟', en: 'What was that move?' }, { ar: 'شامّين ريحة الحريق؟', en: 'Do you smell smoke?' }, { ar: 'مبروك!', en: 'Congratulations!' }, { ar: 'معليش', en: 'Sorry!' }, { ar: 'أديني دقيقة', en: 'Give me a minute' }];
+  const TALK = [{ ar: 'يلا يا زول!', en: 'Come on!' }, { ar: 'تسلم يا زميل', en: 'Well played, partner' }, { ar: 'ما تستعجل، خد راحتك', en: 'Take your time' }, { ar: 'ههههه', en: 'Hahaha' }, { ar: 'يا ساتر!', en: 'Oh no!' }, { ar: 'دي شنو الحركة دي؟', en: 'What was that move?' }, { ar: 'شامّين ريحة الحريق؟', en: 'Do you smell smoke?' }, { ar: 'مبروك!', en: 'Congratulations!' }, { ar: 'معليش', en: 'Sorry!' }, { ar: 'أديني دقيقة', en: 'Give me a minute' },
+    ...[['إنت بتلعب ولا بتتفرّج؟', 'Are you playing or watching?'], ['حبوبتي بتلعب أحسن منك', 'My grandma plays better than you'], ['الورق دا مغشوش!', 'These cards are fake!'], ['جهّز المنديل يا حبيب', 'Get your tissues ready, dear'], ['خفت ولا شنو؟', 'Scared, are we?'], ['صحّو الزول دا، بيشخّر', 'Wake this one up, I hear snoring'], ['الخسران يغسل الكبابي!', 'Loser washes the cups!'], ['دا حظ ساي، ما شطارة', "That's pure luck, not skill"], ['قصف جبهة!', 'Direct hit!'], ['أكلتها ليك، بالهنا لي', 'I ate it, yum'], ['اعترف، إنت غشّاش', 'Admit it, you cheat'], ['زميلي نايم، دقيقة أصحّيهو', 'My partner is asleep, let me wake them'], ['أمشي ألعب مع الشفّع', 'Go play with the kids'], ['علّموك اللعب دا بالمراسلة؟', 'Did you learn this game by post?']].map(([ar, en]) => ({ ar, en }))];
   const ICO = {
     solo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/></svg>',
     team: '<svg viewBox="0 0 24 24"><circle cx="8.500" cy="8.500" r="3.500"/><path d="M2 19.500c.5-3.500 3-5.300 6.500-5.300s6 1.800 6.500 5.300M15 5.200a3.500 3.500 0 0 1 0 6.600M17.500 14.600c2.500.6 4.100 2.300 4.500 4.900"/></svg>',
@@ -364,10 +365,10 @@ const Table = (() => {
   // Wires the page. Returns true if this visit is already part of an online game (a link, or a reload in the middle).
   async function init(c) {
     cfg = c;
-    const btn = (k, f) => { const b = document.createElement('button'); b.className = 'netonly ' + k; b.onclick = f; return b; };
+    const btn = (k, f) => { const b = document.createElement('button'); b.className = k; b.onclick = f; return b; };
     const say = btn('saybtn icon', pickTalk); say.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>'; document.getElementById('hintBtn').before(say);
-    const lv = document.getElementById('leaveBtn'); lv.onclick = askLeave; lv.before(btn('roombtn', showLobby));
-    addEventListener('langchange', netbar); addEventListener('online', () => R && R.w.kick());
+    const lv = document.getElementById('leaveBtn'); lv.onclick = askLeave; lv.before(btn('roombtn netonly', showLobby));
+    netbar(); addEventListener('langchange', netbar); addEventListener('online', () => R && R.w.kick());
     document.addEventListener('visibilitychange', () => { if (document.hidden || !R) return; R.w.kick(); if (!R.host && R.room) { R.heard = now(); toHost({ t: 'sync' }); } });
     const old = ss.get('kc.host'), code = tidy((location.hash.match(/room=([\w]+)/) || [])[1]);
     if (old && old.game === cfg.game && now() - old.t < 3 * 36e5 && !(okCode(code) && code !== old.code)) {
@@ -379,7 +380,7 @@ const Table = (() => {
   }
   function pickTalk() {
     const s = sheet(() => `<h2>${M.t('say')}</h2><div class="talks">${TALK.map((l, i) => `<button class="ghost" data-i="${i}">${M.nm(l)}</button>`).join('')}</div><div class="btns"><button class="ghost" data-c>${M.t('close')}</button></div>`, { esc: () => s.close() });
-    s.wire = box => { on(box, '[data-c]', () => s.close()); on(box, '[data-i]', b => { const i = +b.dataset.i; s.close(); if (!R) return; if (R.host) R.guests.forEach(g => tell(g, { t: 'say', p: turnSeat(0, R.seats.indexOf(g.id)), i })); else toHost({ t: 'say', i }); M.toast(M.t('you') + ': ' + M.nm(TALK[i])); }); };
+    s.wire = box => { on(box, '[data-c]', () => s.close()); on(box, '[data-i]', b => { const i = +b.dataset.i; s.close(); if (!R) { M.toast(M.t('you') + ': ' + M.nm(TALK[i])); return void setTimeout(() => Fun.talk('answer', -1), 1100); } if (R.host) R.guests.forEach(g => tell(g, { t: 'say', p: turnSeat(0, R.seats.indexOf(g.id)), i })); else toHost({ t: 'say', i }); M.toast(M.t('you') + ': ' + M.nm(TALK[i])); }); };
     s.draw(); s.box.focus({ preventScroll: true });
   }
   // Home page: choose a game (or type a code) and go there.

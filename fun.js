@@ -6,6 +6,7 @@ const Fun = (() => {
 
   M.addStrings({
     cups: { ar: 'الكاسات', en: 'Trophies' }, cupNew: { ar: 'كاس جديد: {n}', en: 'New trophy: {n}' }, backNew: { ar: 'اتفتح ليك ضهر كوتشينة جديد: {n}', en: 'New card back unlocked: {n}' },
+    heat: { ar: 'التريقة', en: 'Teasing' }, heat_off: { ar: 'بدون', en: 'off' }, heat_light: { ar: 'خفيفة', en: 'light' }, heat_hot: { ar: 'حارّة', en: 'hot' },
     music: { ar: 'الموسيقى', en: 'Music' }, coffee: { ar: 'صبّ جبنة', en: 'Pour coffee' }, backs: { ar: 'ضهر الكوتشينة', en: 'Card back' },
     needCups: { ar: 'داير {n} كاسات', en: 'Needs {n} trophies' }, cupsHave: { ar: 'عندك {n} من {t}', en: 'You have {n} of {t}' },
   });
@@ -40,6 +41,59 @@ const Fun = (() => {
     mustafa: { win: [{ ar: 'قايلين شنو؟ صوّروني!', en: 'What did I say? Take my picture!' }], down: [{ ar: 'دي حركة محترفين', en: 'That was a pro move' }] },
     noon: { win: [{ ar: 'هههه، معليش يا جماعة', en: 'Hehe, sorry everyone' }], take: [{ ar: 'شكراً يا حلوين', en: 'Thank you, sweethearts' }] },
   };
+  // Extra lines: [Arabic, English]. MORE is gentle fun, HOT is the cheeky teasing (menu: التريقة).
+  const MORE = {
+    start: [['الخسران يغسل الكبابي', 'Loser washes the cups'], ['كل زول يمسك ورقو ويمسك أعصابو', 'Hold your cards, and hold your temper'], ['ممنوع الزعل، ممنوع البكا', 'No sulking and no crying']],
+    down: [['افسحو الطربيزة، البضاعة وصلت', 'Clear the table, the goods have arrived'], ['ورق مكوي ومعطّر', 'Cards ironed and perfumed']],
+    youDown: [['أخيراً! قلنا نمت', 'Finally! We thought you fell asleep'], ['حركة سمحة، بس ما تكبّر راسك', "Nice move, but don't let it go to your head"]],
+    take: [['هدية مقبولة، والله ما قصّرت', 'Gift accepted, how generous'], ['رزق ساقو الله', 'Free gifts from heaven']],
+    low: [['جهّزو المنديل', 'Get the tissues ready'], ['باقي لي نفخة وأخلّص', 'One more puff and I am done']],
+    lose: [['الورق دا مغشوش!', 'These cards are fake!'], ['الكهربا قطعت، ما شفت الورق', "The power went out, I couldn't see my cards"], ['كنت بجاملك بس', 'I was only being polite']],
+    win: [['صفّقو يا جماعة، ما تخجلو', "Clap, everyone, don't be shy"], ['التوقيعات بعد اللعبة', 'Autographs after the game']],
+    idle: [['بتفكّر ولا بتحسب الديون؟', 'Thinking, or counting your debts?'], ['الورقة دي ما بتبيض، ارميها', "That card won't lay an egg, throw it"], ['العيد جا وإنت لسّه بتفكّر', "It's Eid already and you're still thinking"]],
+    pass: [['باص، والساكت سالم', 'Pass. Quiet people stay safe'], ['ورقي دا للزينة بس', 'My cards are only for decoration'], ['باص، عندي ضغط', 'Pass, I have blood pressure']],
+    failed: [['الشمس كانت في عيني', 'The sun was in my eyes'], ['غلطة مطبعية', 'A printing error']],
+    made: [['قلنا وعملنا، ما كلام ساي', 'Said it and did it, no empty talk'], ['سجّلو يا جماعة، بالخط العريض', 'Write it down, in bold']],
+    youMade: [['حظ مبتدئين', "Beginner's luck"], ['طيب طيب، عرفناك', 'Alright, alright, we get it']],
+    reply: [['ههههه حرام عليك', 'Hahaha, have mercy'], ['خلّو الزول في حالو', 'Leave the poor thing alone'], ['كلام كبير والله', 'Big words!'], ['سجّل عندك الكلام دا', 'Write that one down'], ['وأنا مالي؟', 'What did I do?']],
+    hint: [['بنشوف فيك، على فكرة', 'We can see you, by the way'], ['الاستعانة بصديق؟', 'Phoning a friend?']],
+    haboob: [['الحقو الغسيل!', 'Save the laundry!']],
+    tease: [['ساكت مالك؟ الورق بلع لسانك؟', 'Why so quiet? Did the cards eat your tongue?'], ['وشّك فاضح ورقك', 'Your face is showing your cards']],
+  };
+  const HOT = {
+    start: [['جيت تخسر تاني؟ مرحب بيك', 'Back to lose again? Welcome'], ['جيب معاك منديل، الليلة ليلتك السودا', 'Bring tissues, tonight is not your night'], ['منو الدعا الزول دا؟', 'Who invited this one?']],
+    youDown: [['نزلت؟ دا نزول ولا وقوع؟', 'Is that going down, or falling down?'], ['حتى الساعة الواقفة بتصيب مرتين', 'Even a stopped clock is right twice a day']],
+    take: [['بترمي لي في الدهب وإنت مبسوط', 'Throwing me gold with a smile'], ['واصل كدا، إنت أحسن زميل عندي', "Keep it up, you're my best partner"]],
+    joker: [['رميت الجوكر؟ إنت الجوكر!', "You threw the joker? You're the joker!"], ['زول يرمي جوكر، يرمي قروشو في البحر', 'Throw a joker, throw your money in the sea']],
+    tease: [['إنت بتلعب ولا بتتفرّج؟', 'Are you playing or watching?'], ['لعبك دا بيضحّك الكوتشينة', 'Your playing makes the cards laugh'], ['حبوبتي بتلعب أحسن منك، وهي نايمة', 'My grandma plays better than you, asleep'], ['لو الغلط رياضة، كان جبت دهب', "If mistakes were a sport, you'd win gold"], ['أمشي ألعب مع الشفّع برّة', 'Go play outside with the kids'], ['ورقك تعبان ولا إنت التعبان؟', 'Are your cards tired, or is it you?'], ['خطة عبقرية… للخسارة', 'A genius plan… for losing'], ['علّموك اللعب دا بالمراسلة؟', 'Did you learn this game by post?'], ['الحركة دي ما بتتشاف في القمر', 'Nobody has seen that move, not even on the moon'], ['بتلعب زي زول ضايع في السوق', 'You play like someone lost in the market'], ['والله الكرسي الفاضي أحسن منك', 'An empty chair would do better'], ['ورّيني ورقك، أبكي معاك', "Show me your cards, I'll cry with you"]],
+    fear: [['دا غش ولا شنو؟ فتّشو كمّو!', 'Is this cheating? Check those sleeves!'], ['منو الأداهو الورق دا؟ اعترفو!', 'Who dealt those cards? Confess!']],
+    win: [['تعالو بكرة، نديكم دروس', "Come back tomorrow, I'll give lessons"], ['ما تبكو في الطربيزة، الورق بيتبلّ', "Don't cry on the table, the cards get wet"], ['أسهل من شراب الموية', 'Easier than drinking water']],
+    neverDown: [['100 نقطة وما نزلت؟ إنت كنت ضيف؟', '100 points and never went down? Were you a guest?'], ['شايل ورقك كلو للذكرى؟', 'Keeping all your cards as a souvenir?'], ['مية كاملة! ما قصّرت معانا', 'A full hundred! So kind of you']],
+    burn: [['الريحة دي ريحتكم إنتو!', 'That burning smell is you!'], ['أدّوهم مرهم حروق', 'Somebody bring them burn cream']],
+    lose: [['غلبتنا؟ حتحكيها لأحفادك', "You beat us? You'll tell your grandchildren"], ['مبروك يا محظوظ، الشطارة حاجة تانية', 'Congratulations on the luck, skill is something else']],
+    eaten: [['أكلتها ليك، بالهنا لي', 'I ate it, yum'], ['وين الكبيرة بتاعتك؟ في بطني!', 'Where is your big card? In my belly!'], ['تاني عندك زيها؟ جيبها', 'Got another like it? Hand it over'], ['شلتها منك زي شربة موية', 'Took it like a sip of water']],
+    trump: [['قطعتها ليك زي البصل، ما تبكي', "Chopped it like an onion, don't cry"], ['الأتو جا، أمسح دموعك', 'Trump is here, wipe your tears']],
+    big: [['شوفو واتعلّمو', 'Watch and learn'], ['تسمية ما للركب الخفيفة', 'Not a bid for shaky knees']],
+    youPass: [['باص؟ خفت ولا شنو؟', 'Pass? Scared, are we?'], ['يا جبان، قول رقم!', 'Coward, say a number!'], ['باص باص، زي حافلة أم درمان', 'Pass, pass, like the Omdurman bus']],
+    youBig: [['التسمية دي أكبر منك', 'That bid is bigger than you'], ['ربنا يستر على زميلك', 'Heaven help your partner'], ['واثق كدا من وين؟', 'Where does all that confidence come from?']],
+    youFail: [['سقطت؟ صوتها وصل بورتسودان', 'That crash was heard in Port Sudan'], ['سمّيت بخشمك ولعبت بكراعك', 'You bid with your mouth and played with your foot'], ['الزول دا بيلعب لصالحنا، ما تزعّلوهو', "This one plays for us, don't upset them"]],
+    youMade: [['سرقتها، والسرقة ما شطارة', 'You stole that, and stealing is not skill']],
+    hint: [['الكمبيوتر بيلعب بدلك هسي؟', 'So the computer plays for you now?'], ['ساعدوهو، حالتو صعبة', 'Help this one, it is a hard case']],
+    idle: [['لو الورق لبن كان رَوَّب', 'If the cards were milk they would be yoghurt by now'], ['صحّو الزول دا، بيشخّر', 'Wake this one up, I hear snoring'], ['السلحفاة سبقتك ورجعت تاني', 'The tortoise passed you, twice']],
+    reply: [['أحّ! دي بتوجع', 'Ouch! That one hurts'], ['زيدو، زيدو، مبسوطين', 'More, more, we love it'], ['شوف منو البتكلّم! آخر مرة بكيت', 'Look who is talking! You cried last time'], ['إنت ذاتك ما أحسن', "You're no better yourself"], ['قصف جبهة عديل كدا!', 'Direct hit!']],
+    answer: [['خشمك أسرع من ورقك', 'Your mouth is faster than your cards'], ['اللسان طويل والورق قصير', 'Long tongue, short cards'], ['قول الكلام دا بعد ما تكسب', 'Say that after you win'], ['سمعتو حاجة؟ أنا ما سمعت', "Did you hear something? I didn't"], ['ورّينا في الطربيزة، ما بالكلام', 'Show us on the table, not with words'], ['ههههه، والله إنت مسلّي', "Hahaha, at least you're entertaining"]],
+  };
+  Object.assign(OWN.hamid, { tease: [{ ar: 'أنا بخسر بمزاج، إنت بتخسر بالمجّان', en: 'I lose with style, you lose for free' }], pass: [{ ar: 'باص؟ أول مرة أقولها في حياتي', en: 'Pass? First time I ever said it' }] });
+  Object.assign(OWN.amna, { tease: [{ ar: 'حسبت ليك فرصتك: صفر، وشوية', en: 'I calculated your chances: zero, and a bit' }], youFail: [{ ar: 'واحد زايد واحد كم؟ جرّب تاني', en: 'What is one plus one? Try again' }] });
+  Object.assign(OWN.babiker, { tease: [{ ar: 'زمان كنا بندّي الزيّك شاي ونرسّلو البيت', en: 'In my day we gave players like you tea and sent them home' }], answer: [{ ar: 'أنا أكبر من جدّك، والعب أحسن منو', en: 'I am older than your grandpa, and I play better' }] });
+  Object.assign(OWN.awadiya, { tease: [{ ar: 'أصبّ ليك شاي؟ يمكن تصحى', en: 'Shall I pour you tea? It may wake you up' }], answer: [{ ar: 'الشاي عليك الليلة، والسكّر كمان', en: 'Tea is on you tonight, and the sugar too' }] });
+  Object.assign(OWN.mustafa, { tease: [{ ar: 'لعبك دا قديم، نزّل التحديث', en: 'Your game is outdated, install the update' }], lose: [{ ar: 'النت كان ضعيف', en: 'My connection was slow' }] });
+  Object.assign(OWN.noon, { tease: [{ ar: 'ما حأقول حاجة… بس شفت', en: "I won't say anything… but I saw that" }], answer: [{ ar: 'هههه، كلامك أحلى من لعبك', en: 'Hehe, your talk is nicer than your play' }] });
+  const pair = a => (a || []).map(([ar, en]) => ({ ar, en }));
+  const HEAT = ['off', 'light', 'hot']; let heat = localStorage.getItem('majlis.heat'); if (!HEAT.includes(heat)) heat = 'hot';
+  const pool = k => [...(LINES[k] || []), ...pair(MORE[k]), ...(heat === 'hot' ? pair(HOT[k]) : [])];
+  const said = []; // the last lines used, so nobody repeats themselves
+  const fresh = l => { const f = l.filter(x => !said.includes(x.ar)), x = rnd(f.length ? f : l); said.push(x.ar); if (said.length > 40) said.shift(); return x; };
   let people = [], faces = [], lastTalk = 0;
   function seatPeople(list) { // list[i] = person or null for you
     people = list; faces = list.map(p => { if (!p) return null; const d = document.createElement('div'); d.className = 'pface'; d.innerHTML = Deck.portrait(p); return d; });
@@ -55,9 +109,16 @@ const Fun = (() => {
     if (i == null || i < 0) { const c = people.map((p, k) => (p && !p.human ? k : -1)).filter(k => k >= 0); i = rnd(c); }
     const p = people[i], now = Date.now();
     if (!p || p.human || Math.random() > chance || (chance < 1 && now - lastTalk < 4500)) return;
-    const own = (OWN[p.id] || {})[kind]; const l = rnd(own && Math.random() < .6 ? own : LINES[kind]);
-    lastTalk = now; say(i, M.nm(l));
+    if (heat === 'off') return;
+    const jab = ['tease', 'youFail', 'neverDown', 'answer'].includes(kind), own = heat === 'hot' || !jab ? (OWN[p.id] || {})[kind] : null, all = pool(kind);
+    if (!all.length && !own) return;
+    lastTalk = now; say(i, M.nm(fresh(own && (!all.length || Math.random() < .35) ? own : all)));
+    if (SPICY.includes(kind) && Math.random() < .45) { // somebody else at the table answers back
+      const others = people.map((x, k) => (x && !x.human && k !== i ? k : -1)).filter(k => k >= 0), list = people;
+      if (others.length) setTimeout(() => { if (people === list && !document.querySelector('.modal-back')) { lastTalk = Date.now(); say(rnd(others), M.nm(fresh(pool('reply')))); } }, 2500);
+    }
   }
+  const SPICY = ['tease', 'eaten', 'youPass', 'youBig', 'start', 'joker', 'hint', 'idle', 'youDown', 'big'];
   function say(i, text) {
     const f = faces[i]; if (!f || !f.isConnected) return;
     document.querySelectorAll('.say').forEach(e => e.remove());
@@ -347,6 +408,7 @@ const Fun = (() => {
   function init() {
     const n = cupN(), b = Deck.BACKS.find(k => k.id === localStorage.getItem('majlis.back')); document.documentElement.dataset.back = b && n >= b.need ? b.id : 'classic';
     lightUp(hourNow());
+    document.querySelectorAll('[data-act="heat"]').forEach(el => { const p = () => { el.textContent = M.t('heat') + ': ' + M.t('heat_' + heat); }; p(); el.onclick = () => { heat = HEAT[(HEAT.indexOf(heat) + 1) % 3]; localStorage.setItem('majlis.heat', heat); p(); }; addEventListener('langchange', p); });
     document.querySelectorAll('[data-act="music"]').forEach(el => { const p = () => { el.textContent = M.t('music') + ': ' + (Music.isOn() ? '✓' : '✕'); }; p(); el.onclick = () => { Music.set(!Music.isOn()); p(); }; addEventListener('langchange', p); });
     document.querySelectorAll('[data-act="cups"]').forEach(el => { el.onclick = showCups; });
     document.querySelectorAll('.jabana').forEach(el => { el.insertAdjacentHTML('afterbegin', POT); el.onclick = () => coffee(el); });

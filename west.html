@@ -93,6 +93,7 @@
       <button data-act="lang" data-i18n="langBtn"></button>
       <button data-act="sound" data-i18n="sound"></button>
       <button data-act="music"></button>
+      <button data-act="heat"></button>
       <button data-act="cups" data-i18n="cups"></button>
       <button id="dailyBtn" data-i18n="daily"></button>
       <hr>
@@ -252,11 +253,13 @@ function startHand(replay = false, hold = false) {
   runBots();
 }
 function clearCoach() { hintId = null; coachMsg = ''; }
+// someone who is not my partner
+const rival = () => (G.o.solo ? 1 + Math.floor(Math.random() * 3) : Math.random() < .5 ? 1 : 3);
 function onEvent(ev) {
   Table.note(ev);
   const bot = ev.p != null && ev.p !== ME;
   switch (ev.type) {
-    case 'bid': bubbles[ev.p] = ev.n ? String(ev.n) : M.t('pass'); M.sfx.select(); if (bot && ev.n >= 9) after.push(() => Fun.talk('big', ev.p, .9)); break;
+    case 'bid': bubbles[ev.p] = ev.n ? String(ev.n) : M.t('pass'); M.sfx.select(); if (bot && ev.n >= 9) after.push(() => Fun.talk('big', ev.p, .9)); else if (bot && !ev.n) after.push(() => Fun.talk('pass', ev.p, .25)); else if (!bot && !ev.n) after.push(() => Fun.talk('youPass', rival(), .4)); else if (!bot && ev.n >= 9) after.push(() => Fun.talk('youBig', rival(), .9)); break;
     case 'forced': M.toast(M.tg('forced', who(ev.p), { name: pname(ev.p), n: ev.n })); break;
     case 'won': M.toast(M.tg('wonBid', who(ev.p), { name: pname(ev.p), n: ev.n }), 'good'); break;
     case 'trump': bubbles = ['', '', '', '']; bubbles[ev.p] = ev.s === 'NT' ? M.t('nt') : Deck.suitSvg(ev.s, 20); M.sfx.meld(); break;
@@ -264,12 +267,13 @@ function onEvent(ev) {
     case 'trickWon': {
       setTimeout(M.sfx.trick, 250);
       const w = ev.p, card = G.trickDone.trick.find(t => t.p === w).card, cut = card.s === G.trump && G.trickDone.trick[0].card.s !== G.trump;
-      after.push(() => { Fun.mood(w, 'happy', 1800); if (cut) { Fun.talk('trump', w, .55); Fun.mood((w + 1) % 4, 'shock', 1500); Fun.mood((w + 3) % 4, 'shock', 1500); } else if (w === ME && !G.o.solo) Fun.talk('mate', 2, .22); });
+      const my = G.trickDone.trick.find(t => t.p === ME).card, ate = !G.mates(w, ME) && (my.r >= 12 || my.r === 1);
+      after.push(() => { Fun.mood(w, 'happy', 1800); if (ate) Fun.talk('eaten', w, .75); else if (cut) { Fun.talk('trump', w, .55); Fun.mood((w + 1) % 4, 'shock', 1500); Fun.mood((w + 3) % 4, 'shock', 1500); } else if (w === ME && !G.o.solo) Fun.talk('mate', 2, .3); else if (!G.mates(w, ME)) Fun.talk('tease', w, .42); });
       break;
     }
     case 'handEnd': {
       const dt = G.side(ev.declarer), us = goodHand(ev);
-      after.push(() => { [1, 2, 3].forEach(i => Fun.mood(i, (G.o.solo ? ev.delta[i] > 0 : (i === 2) === us) ? 'happy' : 'sad', 6000)); const sp = ev.declarer === ME ? (G.o.solo ? null : 2) : ev.declarer; if (sp) Fun.talk(ev.tricks[dt] === 13 ? 'kaboot' : ev.made ? 'made' : 'failed', sp); });
+      after.push(() => { [1, 2, 3].forEach(i => Fun.mood(i, (G.o.solo ? ev.delta[i] > 0 : (i === 2) === us) ? 'happy' : 'sad', 6000)); const sp = ev.declarer === ME ? (G.o.solo ? null : 2) : ev.declarer; if (dt === G.side(ME) && ev.tricks[dt] !== 13 && Math.random() < .7) Fun.talk(ev.made ? 'youMade' : 'youFail', rival()); else if (sp) Fun.talk(ev.tricks[dt] === 13 ? 'kaboot' : ev.made ? 'made' : 'failed', sp); });
       { const g = G.handNo; setTimeout(() => { if (G.handNo === g && G.phase === 'handEnd') showHandEnd(ev); }, 1700); } break;
     }
   }
@@ -460,6 +464,7 @@ async function dayResult(d, full = '') {
 
 function hint() {
   if (!G || G.turn !== ME || G.trickDone) return;
+  Fun.talk('hint', rival(), .3);
   clearCoach();
   if (G.phase === 'bid' || G.phase === 'trump') {
     const n = G.phase === 'bid' ? G.minNext() : G.bidN; if (n > 13) return;
