@@ -13,12 +13,12 @@
   .skybox { position: relative; height: clamp(300px, 44vh, 420px); margin-bottom: 14px; }
   #sky { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } #sky:active { cursor: grabbing; }
   .hero { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 18px 15%; text-align: center; pointer-events: none; text-shadow: 0 2px 18px rgba(20,12,6,.75), 0 1px 3px rgba(20,12,6,.7); }
-  .strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 18px; }
   .tile { display: flex; align-items: center; gap: 14px; text-align: start; min-height: 84px; padding: 14px 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .18s, border-color .18s; font-weight: 500; }
   .tile:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line-strong); transform: translateY(-2px); }
   .tile svg { width: 34px; height: 34px; flex: none; stroke: #e9c46a; fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
   .tile b { display: block; font-size: 18px; } .tile small { display: block; color: var(--muted); font-size: 14px; line-height: 1.5; }
-  @media (max-width: 860px) { .strip { grid-template-columns: 1fr; gap: 10px; } }
+  @media (max-width: 960px) { .strip { grid-template-columns: 1fr 1fr; gap: 10px; } }
   .hero h1 { font-size: clamp(44px, 9vw, 76px); line-height: 1.1; margin: 0; color: #fff6e4; letter-spacing: -.02em; font-weight: 700; }
   .hero p { color: #fbeed6; font-size: clamp(16px, 2.2vw, 19px); margin: 10px auto 0; max-width: 34em; line-height: 1.6; }
   .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
@@ -75,7 +75,8 @@
 <main>
   <div class="strip" data-enter>
     <a class="tile" href="west.html#daily"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.6l1 2h2l-1.6 1.4.6 2.2-2-1.2-2 1.2.6-2.2L9 14.6h2z"/></svg><span><b data-i18n="daily"></b><small id="dayStat"></small></span></a>
-    <a class="tile" href="west.html#learn"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.6v13.2c3-.4 6 0 8 1.6 2-1.6 5-2 8-1.6V4.400c-3-.4-6 0-8 1.600zM12 6v13.200"/></svg><span><b data-i18n="learn"></b><small data-i18n="learnD"></small></span></a>
+    <button class="tile" data-pick="online"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="14" rx="2"/><rect x="13" y="8" width="8" height="13" rx="2"/><path d="M6 15.500h2M16 18.500h2"/></svg><span><b data-i18n="online"></b><small data-i18n="onlineD"></small></span></button>
+    <button class="tile" data-pick="learn"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.6v13.2c3-.4 6 0 8 1.6 2-1.6 5-2 8-1.6V4.400c-3-.4-6 0-8 1.600zM12 6v13.200"/></svg><span><b data-i18n="learn"></b><small data-i18n="learnD"></small></span></button>
     <button class="tile" data-act="cups2"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 4 1 5 3.4 5.4M17 5h3c0 4-1 5-3.4 5.4M12 14v4M8 20h8"/></svg><span><b data-i18n="cups"></b><small id="cupStat"></small></span></button>
   </div>
   <div class="games">
@@ -103,10 +104,11 @@
 <script src="common.js"></script>
 <script src="deck.js"></script>
 <script src="fun.js"></script>
+<script src="table.js"></script>
 <script>
 {
   M.addStrings({
-    tagline: { ar: 'حريق وويست زي ما بتلعبوهم في البيت — ضد الكمبيوتر، في أي وقت وأي مكان.', en: 'Hareeg and West the way they’re played at home — against the computer, any time.' },
+    tagline: { ar: 'حريق وويست زي ما بتلعبوهم في البيت — براك، مع زميل، ولا أونلاين مع أصحابك.', en: 'Hareeg and West the way they’re played at home — alone, with a teammate, or online with friends.' },
     hTitle: { ar: 'حريق', en: 'Hareeg' },
     hDesc: { ar: 'نزّل مجموعاتك وخلّص ورقك قبل الناس. لو نزّلت كلو مرة واحدة — حرقتهم!', en: 'Lay down your sets and runs and empty your hand first. Go out in one go and you burn the table.' },
     hTag1: { ar: '2 لـ 4 لعّيبة', en: '2–4 players' }, hTag2: { ar: 'كوتشينتين وجوكرات', en: '2 decks + jokers' },
@@ -118,9 +120,10 @@
     statLine: { ar: 'لعبت {p} · كسبت {w}', en: 'Played {p} · Won {w}' },
     daily: { ar: 'تحدّي اليوم', en: 'Daily challenge' }, skyTip: { ar: 'اسحب الشمس عشان تغيّر الوقت', en: 'Drag across the sky to change the time of day' },
     dayNew: { ar: 'نفس الورق لكل الناس. ورّينا شطارتك', en: 'Same cards for everyone. Show us what you can do' }, dayDone: { ar: 'لعبتو الليلة · أيام ورا بعض: {n}', en: 'Played today · days in a row: {n}' },
-    learn: { ar: 'اتعلّم الويست', en: 'Learn West' }, learnD: { ar: '8 خطوات قصيرة للمبتدئين', en: '8 short steps for beginners' },
+    learn: { ar: 'اتعلّم اللعب', en: 'Learn to play' }, learnD: { ar: 'خطوات قصيرة للحريق والويست', en: 'Short steps for Hareeg and West' }, online: { ar: 'العب مع أصحابك', en: 'Play with friends' }, onlineD: { ar: 'كل زول من موبايلو', en: 'Each on their own phone' },
     foot: { ar: 'شغّال في الموبايل والكمبيوتر · ما محتاج حساب', en: 'Works on phone and desktop · no account needed' },
   });
+  document.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => Table.pickGame(b.dataset.pick); });
   const paint = () => {
     const h = M.stats('hareeg'), w = M.stats('west');
     document.getElementById('hStat').textContent = M.t('statLine', { p: h.played, w: h.won });

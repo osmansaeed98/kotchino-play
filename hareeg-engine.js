@@ -143,7 +143,7 @@
   // ---------- The game ----------
   class HareegGame {
     constructor(opts) {
-      this.o = Object.assign({ openReq: 51, limit: 351, neverDown: 100, level: 'normal' }, opts);
+      this.o = Object.assign({ openReq: 51, limit: 351, neverDown: 100, level: 'normal', teams: false }, opts);
       this.players = this.o.players.map(p => ({ ...p, score: 0, hand: [], down: false, staged: [] }));
       this.n = this.players.length;
       this.dealer = Math.floor(Math.random() * this.n);
@@ -152,6 +152,8 @@
       this.listeners = [];
       this.over = false;
     }
+    // With teams, the players facing each other (0 and 2, 1 and 3) are partners.
+    mates(a, b) { return a === b || (!!this.o.teams && a % 2 === b % 2); }
     on(fn) { this.listeners.push(fn); }
     emit(type, data = {}) { const ev = { type, ...data }; this.listeners.forEach(f => f(ev)); }
 
@@ -345,10 +347,12 @@
       const mult = hareeg ? 2 : 1;
       const rows = this.players.map((p, i) => {
         let pts = 0;
-        if (i !== winner) pts = (p.down ? p.hand.reduce((t, c) => t + handVal(c), 0) : this.o.neverDown) * mult;
-        p.score += pts;
-        return { name: p.name, pts, total: p.score, down: p.down, left: p.hand.length };
+        if (winner == null || !this.mates(i, winner)) pts = (p.down ? p.hand.reduce((t, c) => t + handVal(c), 0) : this.o.neverDown) * mult;
+        return { name: p.name, pts, total: 0, down: p.down, left: p.hand.length };
       });
+      // Alone you carry your own points. Partners share one total.
+      rows.forEach((r, i) => { r.total = this.players[i].score + rows.reduce((t, x, j) => t + (this.mates(i, j) ? x.pts : 0), 0); });
+      rows.forEach((r, i) => { this.players[i].score = r.total; });
       this.history.push({ round: this.round, winner, hareeg, rows });
       const maxScore = Math.max(...this.players.map(p => p.score));
       if (maxScore >= this.o.limit) {
@@ -358,6 +362,27 @@
       }
       this.emit('roundEnd', { winner, hareeg, rows, over: this.over, champion: this.champion });
     }
+
+    // ---------- online play ----------
+    // Everything seat k is allowed to see, turned so that k sits in seat 0. Other hands are only a number of blank cards.
+    view(k) {
+      const n = this.n, r = p => (p == null ? p : (p - k + n) % n), blank = m => Array.from({ length: m }, () => ({ id: 0 })), order = this.players.map((_, i) => (i + k) % n);
+      return { o: { ...this.o, players: [] }, n, dealer: r(this.dealer), round: this.round, over: this.over, champion: r(this.champion), roundOver: this.roundOver, history: this.history.map(h => this.turned(h, k)),
+        players: order.map((a, i) => { const p = this.players[a], q = { score: p.score, down: p.down, name: p.name }; return i ? { ...q, hand: blank(p.hand.length + p.staged.reduce((t, m) => t + m.cards.length, 0)), staged: [] } : { ...q, hand: p.hand, staged: p.staged }; }),
+        stock: blank(this.stock.length), discardPile: this.discardPile, melds: this.melds.map(m => ({ ...m, owner: r(m.owner) })), meldSeq: this.meldSeq, turn: r(this.turn), phase: this.phase, firstTurn: this.firstTurn,
+        mustUse: this.turn === k ? this.mustUse : null, wasDown: this.wasDown, actedThisTurn: this.actedThisTurn };
+    }
+    turned(e, k) {
+      const n = this.n, t = { ...e }, r = p => (p - k + n) % n;
+      if (e.type === 'draw' && e.p !== k) delete t.card;
+      if ((e.type === 'stage' || e.type === 'unstage') && e.p !== k) return null;
+      for (const f of ['p', 'winner', 'champion']) if (t[f] != null) t[f] = r(t[f]);
+      if (t.meld && t.meld.owner != null) t.meld = { ...t.meld, owner: r(t.meld.owner) };
+      if (t.rows) t.rows = t.rows.map((_, i) => t.rows[(i + k) % n]);
+      return t;
+    }
+    dump() { const d = { ...this }; delete d.listeners; return d; }
+    static load(d) { const c = JSON.parse(JSON.stringify(d)); return Object.assign(new HareegGame({ ...c.o, players: c.players }), c); }
 
     // ---------- computer player ----------
     // Does one action for the current computer player. Returns a short description.
@@ -416,7 +441,7 @@
     wantsHareeg(p, best) {
       if (p.trait !== 'gambler' || this.mustUse != null || this.o.level === 'easy') return false;
       const left = p.hand.length - best.count;
-      const danger = this.players.some(q => q !== p && q.hand.length <= 7);
+      const danger = this.players.some((q, i) => !this.mates(i, this.turn) && q.hand.length <= 7);
       return left > 1 && left <= 4 && !danger && this.stock.length > 30;
     }
     // Every card this player has not seen, grouped by kind, with how many copies are left.

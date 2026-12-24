@@ -52,9 +52,9 @@ const Fun = (() => {
   }
   const moodAll = (m, except = [], ms) => faces.forEach((f, i) => f && !except.includes(i) && mood(i, m, ms));
   function talk(kind, i, chance = 1) {
-    if (i == null || i < 0) { const c = people.map((p, k) => (p ? k : -1)).filter(k => k >= 0); i = rnd(c); }
+    if (i == null || i < 0) { const c = people.map((p, k) => (p && !p.human ? k : -1)).filter(k => k >= 0); i = rnd(c); }
     const p = people[i], now = Date.now();
-    if (!p || Math.random() > chance || (chance < 1 && now - lastTalk < 4500)) return;
+    if (!p || p.human || Math.random() > chance || (chance < 1 && now - lastTalk < 4500)) return;
     const own = (OWN[p.id] || {})[kind]; const l = rnd(own && Math.random() < .6 ? own : LINES[kind]);
     lastTalk = now; say(i, M.nm(l));
   }

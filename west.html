@@ -71,20 +71,8 @@
   #meRow .nm { font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
   @media (max-width: 760px) { #board { grid-template-columns: 64px 1fr 64px; } #info .panel { min-width: 0; flex: 1 1 28%; padding: 4px 6px; } #info .val { font-size: 18px; } .seat .nm .tm { display: none; } .seat.side .nm { padding: 4px 8px; font-size: 14px; text-align: center; } .seat.side .dl { display: block; margin: 0; border: 0; padding: 0; } #center { min-height: 170px; } #board { min-height: 260px; } .seat.side .backs .card { margin-top: -22px; } }
   .choose .suitBtn { display: inline-flex; flex-direction: column; align-items: center; gap: 0; } .choose .suitBtn small { font-size: 13px; line-height: 1.4; }
-  /* beginner guide */
-  .gk { min-height: 330px; } .gk .stepno { color: var(--muted); font-size: 14px; }
-  .gk .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 14px 0; direction: ltr; }
-  .gk .card { --cw: 58px; --ch: 82px; } .gk .fan { gap: 0; flex-wrap: nowrap; } .gk .fan .card { --cw: 46px; --ch: 65px; margin-left: -14px; } .gk .fan .card:first-child { margin-left: 0; }
-  @media (max-width: 760px) { .gk .card { --cw: 50px; --ch: 71px; } .gk .fan .card { --cw: 38px; --ch: 54px; margin-left: -15px; } }
-  .gk .card .big { display: block; } .gk .card .reg { display: none; }
-  .gk .pickc { background: none; border: 0; padding: 0; min-height: 0; min-width: 0; border-radius: 8px; color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; }
-  .gk .pickc:not(.still) { cursor: pointer; } .gk .still { cursor: default; }
-  .gk .yes .card { box-shadow: 0 0 0 3px var(--good); } .gk .no { opacity: .45; }
-  .gk .opts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; } .gk .opts .yes { background: var(--good); } 
-  .gk .say2 { min-height: 54px; font-weight: 600; border-inline-start: 3px solid var(--line-strong); padding-inline-start: 12px; } .gk .say2.good { border-color: var(--good); }
-  .gk .tbl { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 14px auto; max-width: 330px; text-align: center; direction: ltr; } .gk .tbl span { padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line-strong); } .gk .tbl .mine { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
-  .gk dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 10px 0; font-size: 15px; line-height: 1.6; } .gk dt { font-weight: 700; color: var(--accent-hi); } .gk dd { margin: 0; }
-  .dots { display: flex; gap: 6px; justify-content: center; margin-top: 8px; } .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); } .dots i.on { background: var(--accent-hi); }
+  .choose { max-width: 420px; }
+  .seat .pt { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.4; } .seat .pt span { display: inline-block; margin: 0 3px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -109,6 +97,7 @@
       <button id="dailyBtn" data-i18n="daily"></button>
       <hr>
       <button id="newBtn" data-i18n="newGame"></button>
+      <button id="leaveBtn" data-i18n="leave"></button>
     </div>
   </div>
 </header>
@@ -131,6 +120,7 @@
 <script src="deck.js"></script>
 <script src="fun.js"></script>
 <script src="west-engine.js"></script>
+<script src="table.js"></script>
 <script>
 M.addStrings({
   wTitle: { ar: 'ويست', en: 'West' },
@@ -140,7 +130,7 @@ M.addStrings({
   daily: { ar: 'تحدّي اليوم', en: 'Daily challenge' }, practice: { ar: 'تمرين: نفس الورق', en: 'Practice: same cards' },
   waiting_f: { ar: '{name} بتلعب…', en: "{name}'s turn…" }, opp_f: { ar: 'خصم', en: 'Opponent' }, partnerLbl_f: { ar: 'زميلتك', en: 'Partner' },
   wonBid_f: { ar: '{name} سمّت {n} والتسمية عندها', en: '{name} won the bid with {n}' }, wonBid_y: { ar: 'التسمية عندك بـ {n}', en: 'You won the bid with {n}' },
-  forced_f: { ar: 'الكل قالوا باص — الموزّعة {name} مجبورة على 7', en: 'Everyone passed — dealer {name} must play 7' }, forced_y: { ar: 'الكل قالوا باص — إنت الموزّع ومجبور على 7', en: 'Everyone passed — you dealt, so you must play 7' },
+  forced_f: { ar: 'الكل قالوا باص — الموزّعة {name} مجبورة على {n}', en: 'Everyone passed — dealer {name} must play {n}' }, forced_y: { ar: 'الكل قالوا باص — إنت الموزّع ومجبور على {n}', en: 'Everyone passed — you dealt, so you must play {n}' },
   chance: { ar: 'فرصة التسمية', en: 'Bid chance' },
   k_bid: { ar: 'فرصتكم {pct}% تجيبو {n} لو الأتو {s}. {do}', en: '{pct}% chance to make {n} with {s} as trump. {do}' },
   k_go: { ar: 'سمّيها!', en: 'Bid it!' }, k_pass: { ar: 'الأحسن باص.', en: 'Better to pass.' }, k_must: { ar: 'اختارو!', en: 'Pick it!' },
@@ -153,9 +143,12 @@ M.addStrings({
   replay: { ar: 'العب نفس الورق تاني', en: 'Replay these cards' }, replayRes: { ar: 'أول مرة: {a} يد. المرة دي: {b}. النتيجة الأصلية ما بتتغيّر.', en: 'First time: {a} tricks. This time: {b}. The real score stays the same.' },
   dayNote: { ar: 'نفس الورق لكل الناس الليلة، ومرة واحدة بس.', en: 'Everyone gets the same cards today, one try only.' }, dayDone: { ar: 'لعبت تحدّي الليلة. ورق جديد بكرة!', en: "You've played today's challenge. New cards tomorrow!" }, dayRes: { ar: 'نتيجتكم: {d} نقطة، {t} يد', en: 'Your result: {d} points, {t} tricks' }, streak: { ar: 'أيام ورا بعض: {n}', en: 'Days in a row: {n}' },
   share: { ar: 'انسخ النتيجة', en: 'Copy result' }, copied: { ar: 'اتنسخت، أرسلها لأصحابك', en: 'Copied, send it to your friends' }, free: { ar: 'لعبة عادية', en: 'Normal game' },
-  learn: { ar: 'اتعلّم الويست', en: 'Learn West' }, gStart: { ar: 'علّمني خطوة بخطوة', en: 'Teach me step by step' }, gKnow: { ar: 'بعرف ألعب', en: 'I know how to play' },
-  gHi: { ar: '<h2>أول مرة تلعب ويست؟</h2><p>في 8 خطوات قصيرة بتعرف التسمية والأتو والنقاط، وبتجرّب بنفسك.</p>', en: '<h2>New to West?</h2><p>Eight short steps teach you bidding, trump and scoring, and you try each one yourself.</p>' },
-  gStep: { ar: 'الخطوة {n} من {t}', en: 'Step {n} of {t}' }, gNext: { ar: 'التالي', en: 'Next' }, gBack: { ar: 'رجوع', en: 'Back' }, gPlay: { ar: 'يلا نلعب', en: "Let's play" }, gTap: { ar: 'جرّب: اضغط على إجابتك.', en: 'Try it: tap your answer.' },
+  learn: { ar: 'اتعلّم الويست', en: 'Learn West' }, solo: { ar: 'براي', en: 'Solo' },
+  topFoe: { ar: 'أعلى خصم', en: 'Best rival' }, meLbl: { ar: 'نقاطك', en: 'Your points' }, tricksSolo: { ar: 'أياديك / صاحب التسمية', en: 'Your tricks / bidder' }, tricksW: { ar: 'الأيادي', en: 'Tricks' }, pt: { ar: '<span>{s} نقطة</span> <span>{t} يد</span>', en: '<span>{s} pts</span> <span>{t} tricks</span>' },
+  yourBidSolo: { ar: 'حتسمّي كم؟ (الأيادي البتاكلها براك)', en: 'Your bid? (tricks you will take alone)' }, k_bidSolo: { ar: 'فرصتك {pct}% تجيب {n} لو الأتو {s}. {do}', en: '{pct}% chance to make {n} with {s} as trump. {do}' }, k_ally: { ar: 'اليد ماشة ضد صاحب التسمية، وفّر ورقك الكبير', en: 'the bidder is losing this trick, save your big cards' },
+  made1: { ar: '{name} جاب تسميتو ({t} من {n})', en: '{name} made the bid ({t} of {n})' }, made1_f: { ar: '{name} جابت تسميتها ({t} من {n})', en: '{name} made the bid ({t} of {n})' }, made1_y: { ar: 'جبت تسميتك ({t} من {n})', en: 'You made your bid ({t} of {n})' },
+  failed1: { ar: '{name} سقط ({t} من {n})', en: '{name} went down ({t} of {n})' }, failed1_f: { ar: '{name} سقطت ({t} من {n})', en: '{name} went down ({t} of {n})' }, failed1_y: { ar: 'سقطت ({t} من {n})', en: 'You went down ({t} of {n})' },
+  soloWin: { ar: 'كسبت اللعبة! مبروك', en: 'You won the game!' }, soloLose: { ar: 'الكسبان: {name}', en: 'Winner: {name}' },
   s_S: { ar: 'أسود', en: 'Spades' }, s_H: { ar: 'هارت', en: 'Hearts' }, s_D: { ar: 'ديناري', en: 'Diamonds' }, s_C: { ar: 'شيريا', en: 'Clubs' },
   us: { ar: 'نحن', en: 'Us' },
   them: { ar: 'هم', en: 'Them' },
@@ -173,7 +166,7 @@ M.addStrings({
   ntNote: { ar: 'بدون أتو: النقاط دبل', en: 'No trump = points doubled' },
   yourTurn: { ar: 'دورك — العب ورقة', en: 'Your turn — play a card' },
   waiting: { ar: '{name} بلعب…', en: "{name}'s turn…" },
-  forced: { ar: 'الكل قالوا باص — الموزّع {name} مجبور على 7', en: 'Everyone passed — dealer {name} must play 7' },
+  forced: { ar: 'الكل قالوا باص — الموزّع {name} مجبور على {n}', en: 'Everyone passed — dealer {name} must play {n}' },
   wonBid: { ar: '{name} سمّى {n} والتسمية عندو', en: '{name} won the bid with {n}' },
   e_mustFollow: { ar: 'لازم تلعب من نفس البوهية', en: 'You must follow suit' },
   e_notYourTurn: { ar: 'ما دورك يا زول', en: "It's not your turn" },
@@ -203,6 +196,7 @@ M.addStrings({
 <h3>اللعب</h3><p>صاحب التسمية بيبدأ أول يد، والبياكل اليد بيبدأ البعدها. لازم تلعب من نفس البوهية لو عندك. لو ما عندك، ممكن تقطع بالأتو ولا ترمي أي ورقة. أكبر أتو بياكل اليد، ولو ما في أتو بتاكلها أكبر ورقة من البوهية البدت.</p>
 <h3>النقاط</h3><ul><li>لو جبتو التسمية: بتاخدو عدد الأيادي الأكلتوها (دبل لو بدون أتو).</li><li>لو سقطتو: بينخصم منكم رقم التسمية، والخصوم بياخدوا أياديهم.</li><li>سيك (الـ 13 يد كلهن): بيكسب القيم كلو طوالي.</li></ul>
 <h3>الفورة</h3><p>أول فريق يصل 25 نقطة بيكسب، والبيصل -25 بيخسر. من الإعدادات بتقدر تلعب بعدد شوتات محدد.</p>
+<h3>لو لعبت براك</h3><p>كل زول لنفسو، والتسمية بتبدا من 4. صاحب التسمية بيلعب ضد التلاتة. لو سقط، كل زول من الباقين بياخد الأيادي الأكلها. دي طريقة من عندنا في كوتشينو، والويست الأصلي بالزملان.</p>
 <p class="sub">قوانين الويست بتختلف من بيت لبيت.</p>`,
   en: `<h2>West rules</h2>
 <p>Four players: you and your partner (<i>zameel</i>), sitting opposite you, against two. One 52-card deck, 13 cards each. Play goes to the right.</p>
@@ -211,10 +205,11 @@ M.addStrings({
 <h3>Play</h3><p>The bidder leads the first trick, and whoever wins a trick leads the next. You must follow suit if you can. If you can't, you may trump or throw any card. The highest trump wins the trick, otherwise the highest card of the suit led.</p>
 <h3>Scoring</h3><ul><li>Bid made: score the tricks you took (double in No trump).</li><li>Bid failed: lose the bid amount, and the opponents score their tricks.</li><li>Sik (all 13 tricks): wins the whole game on the spot.</li></ul>
 <h3>Winning</h3><p>First team to 25 points wins, and a team that drops to -25 loses. In Settings you can play a fixed number of hands instead.</p>
+<h3>Playing alone</h3><p>Everyone plays for themselves and bids start at 4. The bidder plays against the other three. If the bid fails, each of the others scores the tricks they took. This is our own Kotchino version, since real West is always played in partnerships.</p>
 <p class="sub">West rules vary from house to house.</p>` },
 });
 
-const DEFAULTS = { len: 'f25', level: 'normal', speed: 'normal' };
+const DEFAULTS = { mode: 'team', len: 'f25', level: 'normal', speed: 'normal' };
 let S = M.loadSettings('west', DEFAULTS);
 let G = null, names = [], bubbles = ['', '', '', ''], hintId = null, botToken = 0;
 let coachMsg = '', chance = null, chanceKey = '', think = null, review = [], firstTry = null, day = false, origin = new Map(), after = [];
@@ -226,25 +221,30 @@ const suitHtml = s => s === 'NT' ? `<span class="trumpSym">${M.t('nt')}</span>` 
 const who = i => (i === ME ? 'you' : names[i]);
 const suitTxt = s => s === 'NT' ? M.t('nt') : M.t('s_' + s);
 
-function newGame(daily = false) {
-  botToken++; day = daily;
+// hold = show the table behind the start screen, but nobody plays yet
+function newGame(daily = false, hold = false, list = null) {
+  botToken++; day = daily; const solo = !daily && S.mode === 'solo';
   const key = Fun.dayKey(), r = daily ? Fun.rng('kotchino-' + key) : Math.random, crew = [...Deck.PEOPLE];
   for (let i = crew.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [crew[i], crew[j]] = [crew[j], crew[i]]; }
-  names = [null, ...crew.slice(0, 3)];
-  Fun.seatPeople(names);
-  G = new WestEngine.WestGame({ target: daily ? 999 : S.len[0] === 'f' ? +S.len.slice(1) : 25, hands: !daily && S.len[0] === 'h' ? +S.len.slice(1) : 0, level: daily ? 'normal' : S.level, bold: names.map(n => (n ? n.bold * .7 : 0)), rng: daily ? r : undefined });
+  setPeople(list || [null, ...crew.slice(0, 3)]);
+  G = new WestEngine.WestGame({ solo, target: daily ? 999 : S.len[0] === 'f' ? +S.len.slice(1) : 25, hands: !daily && S.len[0] === 'h' ? +S.len.slice(1) : 0, level: daily ? 'normal' : S.level, bold: names.map(n => (n && n.bold ? n.bold * .7 : 0)), rng: daily ? r : undefined });
   G.on(onEvent); firstTry = null;
-  if (!daily && location.hash) history.replaceState(null, '', location.pathname + location.search);
-  startHand();
+  if (!daily && !hold && !Table.info() && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  startHand(false, hold);
 }
+let peopleKey = '';
+function setPeople(list) { names = list; const k = JSON.stringify(list); if (k === peopleKey) return; peopleKey = k; Fun.seatPeople(names); }
 function openDaily() {
+  tableReady();
   const d = Fun.daily.today();
   if (d) return dayResult(d);
   newGame(true); M.toast(M.t('dayNote'), 'cup');
 }
-function startHand(replay = false) {
-  bubbles = ['', '', '', '']; clearCoach(); review = []; think = null; chance = null; chanceKey = '';
+function freshHand() { bubbles = ['', '', '', '']; clearCoach(); review = []; think = null; chance = null; chanceKey = ''; Table.clearResult(); }
+function startHand(replay = false, hold = false) {
+  freshHand();
   G.newHand(replay);
+  if (hold) { botToken++; G.turn = -1; return render(); }
   M.sfx.draw();
   Fun.dealFrom(Fun.faceEl(G.dealer) || $('center'));
   render();
@@ -253,27 +253,30 @@ function startHand(replay = false) {
 }
 function clearCoach() { hintId = null; coachMsg = ''; }
 function onEvent(ev) {
+  Table.note(ev);
   const bot = ev.p != null && ev.p !== ME;
   switch (ev.type) {
     case 'bid': bubbles[ev.p] = ev.n ? String(ev.n) : M.t('pass'); M.sfx.select(); if (bot && ev.n >= 9) after.push(() => Fun.talk('big', ev.p, .9)); break;
-    case 'forced': M.toast(M.tg('forced', who(ev.p), { name: pname(ev.p) })); break;
+    case 'forced': M.toast(M.tg('forced', who(ev.p), { name: pname(ev.p), n: ev.n })); break;
     case 'won': M.toast(M.tg('wonBid', who(ev.p), { name: pname(ev.p), n: ev.n }), 'good'); break;
     case 'trump': bubbles = ['', '', '', '']; bubbles[ev.p] = ev.s === 'NT' ? M.t('nt') : Deck.suitSvg(ev.s, 20); M.sfx.meld(); break;
     case 'play': M.sfx.card(); if (bot) origin.set(ev.card.id, Fun.faceEl(ev.p)); if (G.trick.length === 1) bubbles = ['', '', '', '']; break;
     case 'trickWon': {
       setTimeout(M.sfx.trick, 250);
       const w = ev.p, card = G.trickDone.trick.find(t => t.p === w).card, cut = card.s === G.trump && G.trickDone.trick[0].card.s !== G.trump;
-      after.push(() => { Fun.mood(w, 'happy', 1800); if (cut) { Fun.talk('trump', w, .55); Fun.mood((w + 1) % 4, 'shock', 1500); Fun.mood((w + 3) % 4, 'shock', 1500); } else if (w === ME) Fun.talk('mate', 2, .22); });
+      after.push(() => { Fun.mood(w, 'happy', 1800); if (cut) { Fun.talk('trump', w, .55); Fun.mood((w + 1) % 4, 'shock', 1500); Fun.mood((w + 3) % 4, 'shock', 1500); } else if (w === ME && !G.o.solo) Fun.talk('mate', 2, .22); });
       break;
     }
     case 'handEnd': {
-      const dt = WestEngine.team(ev.declarer), us = ev.delta[0] > ev.delta[1];
-      after.push(() => { Fun.mood(2, us ? 'happy' : 'sad', 6000); [1, 3].forEach(i => Fun.mood(i, us ? 'sad' : 'happy', 6000)); const sp = ev.declarer === ME ? 2 : ev.declarer; Fun.talk(ev.tricks[dt] === 13 ? 'kaboot' : ev.made ? 'made' : 'failed', sp); });
-      setTimeout(() => showHandEnd(ev), 1700); break;
+      const dt = G.side(ev.declarer), us = goodHand(ev);
+      after.push(() => { [1, 2, 3].forEach(i => Fun.mood(i, (G.o.solo ? ev.delta[i] > 0 : (i === 2) === us) ? 'happy' : 'sad', 6000)); const sp = ev.declarer === ME ? (G.o.solo ? null : 2) : ev.declarer; if (sp) Fun.talk(ev.tricks[dt] === 13 ? 'kaboot' : ev.made ? 'made' : 'failed', sp); });
+      { const g = G.handNo; setTimeout(() => { if (G.handNo === g && G.phase === 'handEnd') showHandEnd(ev); }, 1700); } break;
     }
   }
 }
 
+// did this hand go well for me?
+function goodHand(ev) { return G.o.solo ? ev.delta[0] > 0 || (ev.declarer !== ME && !ev.made) : ev.delta[0] > ev.delta[1]; }
 function seatHtml(i) {
   const n = G.hands[i].length;
   const side = i === 1 || i === 3;
@@ -281,7 +284,7 @@ function seatHtml(i) {
   const tm = M.tg(i === 2 ? 'partnerLbl' : 'opp', names[i]);
   const dealer = G.dealer === i ? `<span class="dl">${M.t('dealer')}</span>` : '';
   return `<div class="fslot"></div><div class="bubble">${bubbles[i]}</div>
-    <div class="nm${active ? ' on' : ''}">${pname(i)} <span class="tm">· ${tm}</span>${dealer}</div>
+    <div class="nm${active ? ' on' : ''}">${pname(i)} ${G.o.solo ? '' : `<span class="tm">· ${tm}</span>`}${dealer}</div>${G.o.solo ? `<div class="pt" dir="auto">${M.t('pt', { s: M.num(G.scores[i]), t: G.tricks[i] })}</div>` : ''}
     <div class="backs">${'<div class="card back xs"></div>'.repeat(n)}</div>`;
 }
 function putFace(seat, i) { const f = Fun.faceEl(i); f.title = M.nm(names[i].bio); const slot = $(seat).querySelector('.fslot'); slot.replaceWith(f); $(seat).classList.toggle('active', G.turn === i && G.phase !== 'handEnd' && !G.trickDone); }
@@ -292,13 +295,13 @@ function render() {
   M.applyI18n();
   $('handInfo').textContent = G.practice ? M.t('practice') : day ? M.t('daily') : M.t(G.o.hands ? 'handOf' : 'handN', { n: G.handNo, t: G.o.hands || G.o.target });
   if (G.trump && G.phase === 'play') { const k = G.played.length + (G.trickDone ? 'd' : ''); if (k !== chanceKey) { chanceKey = k; chance = Math.round(G.makeChance(ME, 160) * 100); } }
-  const dt = G.declarer != null ? WestEngine.team(G.declarer) : null;
+  const solo = G.o.solo;
   $('info').innerHTML = `
-    <div class="panel"><span class="lbl">${M.t('us')}</span><span class="val gold">${M.num(G.scores[0])}</span></div>
-    <div class="panel"><span class="lbl">${M.t('them')}</span><span class="val">${M.num(G.scores[1])}</span></div>
+    <div class="panel"><span class="lbl">${M.t(solo ? 'meLbl' : 'us')}</span><span class="val gold">${M.num(G.scores[0])}</span></div>
+    <div class="panel"><span class="lbl">${M.t(solo ? 'topFoe' : 'them')}</span><span class="val">${M.num(Math.max(...G.scores.slice(1)))}</span></div>
     <div class="panel"><span class="lbl">${M.t('bidLbl')}</span><span class="val">${G.high ? G.high.n + ' · ' + (G.declarer != null ? pname(G.declarer) : pname(G.high.p)) : '—'}</span></div>
     <div class="panel"><span class="lbl">${M.t('trumpLbl')}</span>${G.trump ? suitHtml(G.trump) : '<span class="val">—</span>'}</div>
-    <div class="panel"><span class="lbl">${M.t('tricksLbl')}</span><span class="val">${G.tricks[0]} / ${G.tricks[1]}</span></div>
+    <div class="panel"><span class="lbl">${M.t(solo ? 'tricksSolo' : 'tricksLbl')}</span><span class="val">${G.tricks[0]} / ${solo ? (G.declarer != null ? G.tricks[G.declarer] : 0) : G.tricks[1]}</span></div>
     <div class="panel"><span class="lbl">${M.t('chance')}</span><span class="val">${chance == null ? '—' : chance + '%'}</span><i class="meter" style="--p:${chance == null ? 0 : chance}%"></i></div>`;
   $('dailyBtn').hidden = day;
   $('sTop').innerHTML = seatHtml(2);
@@ -321,8 +324,8 @@ function render() {
   if (G.phase === 'bid' && G.turn === ME) {
     const min = G.minNext();
     let btns = '';
-    for (let n = 7; n <= 13; n++) btns += `<button data-bid="${n}" ${n < min ? 'disabled' : ''}>${n}</button>`;
-    ov.innerHTML = `<div class="choose"><h3>${M.t('yourBid')}</h3><div class="grid">${btns}<button class="ghost" data-bid="0">${M.t('pass')}</button></div></div>`;
+    for (let n = G.o.minBid; n <= 13; n++) btns += `<button data-bid="${n}" ${n < min ? 'disabled' : ''}>${n}</button>`;
+    ov.innerHTML = `<div class="choose"><h3>${M.t(solo ? 'yourBidSolo' : 'yourBid')}</h3><div class="grid">${btns}<button class="ghost" data-bid="0">${M.t('pass')}</button></div></div>`;
     ov.querySelectorAll('[data-bid]').forEach(b => b.onclick = () => act(() => G.bid(ME, +b.dataset.bid)));
   } else if (G.phase === 'trump' && G.declarer === ME) {
     const btns = M.SUITS.map(s => `<button class="suitBtn" data-s="${s}" >${Deck.suitSvg(s, 26, M.isRed(s) ? '#a51d24' : '#1d1a18')}<small>${M.t('s_' + s)}</small></button>`).join('') + `<button data-s="NT">${M.t('nt')}</button>`;
@@ -333,7 +336,7 @@ function render() {
   const myTurn = G.turn === ME && G.phase === 'play' && !G.trickDone;
   let status = '';
   if (myTurn) status = M.t('yourTurn');
-  else if (G.phase === 'play' && !G.trickDone) status = M.tg('waiting', who(G.turn), { name: pname(G.turn) });
+  else if (G.phase === 'play' && !G.trickDone && G.turn >= 0) status = M.tg('waiting', who(G.turn), { name: pname(G.turn) });
   $('meRow').innerHTML = `<div class="bubble">${bubbles[0]}</div><span class="nm ${G.turn === ME && G.phase !== 'handEnd' && !G.trickDone ? 'active' : ''}">${M.t('you')}${G.dealer === ME ? `<span class="dl">${M.t('dealer')}</span>` : ''}</span><span>${status}</span>`;
   const hd = $('hand'); hd.innerHTML = '';
   const legal = myTurn ? new Set(G.legal(ME).map(c => c.id)) : null;
@@ -352,6 +355,7 @@ function render() {
   after.splice(0).forEach(f => f());
   if (G.phase === 'play') Fun.music.tension(G.played.length / 60 + (chance != null && chance > 25 && chance < 75 ? .35 : .05));
   Fun.idle(myTurn);
+  Table.push(G);
   if (myTurn && !(think && think.at === G.played.length)) { const g = G, at = G.played.length; setTimeout(() => { if (g === G && G.phase === 'play' && G.turn === ME && !G.trickDone && G.played.length === at) consider(); }, 700); }
 }
 // The coach's private homework for this move: used by the hint and by the review after the hand.
@@ -360,10 +364,11 @@ function consider() {
   return think.list;
 }
 function playCard(id) {
+  if (Table.busy()) return false;
   const legal = G.turn === ME && G.phase === 'play' && !G.trickDone && G.legal(ME).some(c => c.id === id);
   if (legal && G.legal(ME).length > 1) {
     const list = consider(), top = list[0], me = list.find(x => x.card.id === id), span = top.ev - list[list.length - 1].ev, loss = top.ev - me.ev;
-    if (span > .8) review.push({ t: G.tricks[0] + G.tricks[1] + 1, mine: me.card, best: top.card, loss: loss < .6 ? 0 : loss, span });
+    if (span > .8) review.push({ t: G.tricks.reduce((a, b) => a + b) + 1, mine: me.card, best: top.card, loss: loss < .6 ? 0 : loss, span });
   }
   return act(() => G.play(ME, id));
 }
@@ -373,36 +378,35 @@ function act(fn) {
   catch (e) { M.sfx.error(); M.toast(M.t('e_' + (e.code || e.message)), 'err'); return false; }
 }
 
+// The four cards slide to whoever won them.
+function sweep() { const w = G.trickDone.winner, to = w === ME ? $('meRow') : Fun.faceEl(w); G.trickDone.trick.forEach(t => Fun.toss(document.querySelector(`#trick .p${t.p} .card`), to, t.card)); }
 async function runBots() {
-  const token = ++botToken;
+  const token = ++botToken; if (Table.isGuest()) return;
   while (G && G.phase !== 'handEnd') {
     if (G.trickDone) {
       await M.sleep(Math.max(900, SPEED[S.speed] + 400));
       if (token !== botToken) return;
-      const w = G.trickDone.winner, to = w === ME ? $('meRow') : Fun.faceEl(w);
-      G.trickDone.trick.forEach(t => Fun.toss(document.querySelector(`#trick .p${t.p} .card`), to, t.card));
-      G.collect(); render();
+      sweep(); G.collect(); render();
       continue;
     }
-    if (G.turn === ME) return;
+    if (G.turn === ME || G.turn < 0 || Table.remote(G.turn)) return;
     await M.sleep(SPEED[S.speed] || 700);
     if (token !== botToken) return;
+    if (Table.remote(G.turn)) return;
     try { G.botStep(); } catch (e) { console.error(e); return; }
     render();
   }
 }
 
 async function showHandEnd(ev) {
-  const dt = WestEngine.team(ev.declarer);
+  const solo = G.o.solo, dt = G.side(ev.declarer);
   const teamName = dt === 0 ? M.t('usTeam') : M.t('themTeam');
-  let head = `<h2>${M.tg(ev.made ? 'made' : 'failed', dt === 0 ? 'you' : null, { team: teamName, t: ev.tricks[dt], n: ev.bid })}</h2>`;
-  if (ev.tricks[0] === 13 || ev.tricks[1] === 13) head += `<h3>${M.t('kaboot')}</h3>` + (ev.over ? `<p>${M.t('sikEnd')}</p>` : '');
+  let head = `<h2>${M.tg((ev.made ? 'made' : 'failed') + (solo ? '1' : ''), solo ? who(ev.declarer) : dt === 0 ? 'you' : null, { name: pname(ev.declarer), team: teamName, t: ev.tricks[dt], n: ev.bid })}</h2>`;
+  if (ev.tricks.includes(13)) head += `<h3>${M.t('kaboot')}</h3>` + (ev.over ? `<p>${M.t('sikEnd')}</p>` : '');
   head += `<p>${M.t('bidLbl')}: ${ev.bid} · ${pname(ev.declarer)} · ${M.t('trumpLbl')}: ${suitTxt(ev.trump)}</p>`;
-  const tbl = `<table><tr><th></th><th>${M.t('us')}</th><th>${M.t('them')}</th></tr>
-    <tr><td>${M.t('tricksLbl')}</td><td>${ev.tricks[0]}</td><td>${ev.tricks[1]}</td></tr>
-    <tr><td>${M.t('thisHand')}</td><td>${M.num((ev.delta[0] > 0 ? '+' : '') + ev.delta[0])}</td><td>${M.num((ev.delta[1] > 0 ? '+' : '') + ev.delta[1])}</td></tr>
-    <tr><td><b>${M.t('total')}</b></td><td><b>${M.num(ev.scores[0])}</b></td><td><b>${M.num(ev.scores[1])}</b></td></tr></table>`;
-  const goodForUs = ev.delta[0] > ev.delta[1], usMade = ev.made && dt === 0, rv = reviewHtml();
+  const row = (l, a, sg) => `<tr><td>${M.t(l)}</td>${a.map(x => `<td>${sg ? M.num((x > 0 ? '+' : '') + x) : x}</td>`).join('')}</tr>`;
+  const tbl = `<table><tr><th></th>${sideNames().map(n => `<th>${n}</th>`).join('')}</tr>${row('tricksW', ev.tricks)}${row('thisHand', ev.delta, 1)}<tr><td><b>${M.t('total')}</b></td>${ev.scores.map(x => `<td><b>${M.num(x)}</b></td>`).join('')}</tr></table>`;
+  const goodForUs = goodHand(ev), usMade = ev.made && dt === 0, rv = reviewHtml();
   if (goodForUs) M.sfx.win(); else M.sfx.lose();
   if (G.practice) {
     const a = firstTry, extra = `<p>${M.t('replayRes', { a: a.tricks[0], b: ev.tricks[0] })}</p>`;
@@ -420,13 +424,17 @@ async function showHandEnd(ev) {
     const won = ev.winnerTeam === 0;
     M.recordGame('west', won);
     if (won) { M.confetti(200); Fun.cup('champ'); }
-    await M.modal(head + tbl + `<h2 style="margin-top:14px">${M.t(won ? 'youWin' : 'youLose')}</h2>` + rv.html, [{ label: M.t('playAgain'), value: 1 }], { dismiss: false });
-    newGame();
+    const html = head + tbl + `<h2 style="margin-top:14px">${M.t(solo ? (won ? 'soloWin' : 'soloLose') : won ? 'youWin' : 'youLose', { name: pname(ev.winnerTeam) })}</h2>` + rv.html;
+    if (Table.isGuest()) return void Table.result(html + `<p class="sub">${M.t('waitNext')}</p>`);
+    await M.modal(html, [{ label: M.t('playAgain'), value: 1 }], { dismiss: false });
+    newGame(false, false, Table.playing() ? names : null);
   } else {
-    const again = await M.modal(head + tbl + rv.html, [{ label: M.t('replay'), value: 1, cls: 'ghost' }, { label: M.t('nextHand'), value: 0 }], { dismiss: false });
+    if (Table.isGuest()) return void Table.result(head + tbl + rv.html + `<p class="sub">${M.t('waitNext')}</p>`);
+    const again = await M.modal(head + tbl + rv.html, [...(Table.playing() ? [] : [{ label: M.t('replay'), value: 1, cls: 'ghost' }]), { label: M.t('nextHand'), value: 0 }], { dismiss: false });
     startHand(!!again);
   }
 }
+const sideNames = () => (G.o.solo ? [0, 1, 2, 3].map(pname) : [M.t('us'), M.t('them')]);
 function reviewHtml() {
   if (!review.length) return { html: '', acc: 0, n: 0 };
   const acc = Math.round(review.reduce((t, r) => t + 1 - r.loss / r.span, 0) / review.length * 100);
@@ -436,6 +444,7 @@ function reviewHtml() {
   return { acc, n: review.length, html: `<h3>${M.t('rev')}</h3><div class="accbar"><b>${M.t('revAcc', { n: acc })}</b><i class="meter" style="--p:${acc}%"></i></div>${rows}<p class="sub">${M.t('revNote')}</p>` };
 }
 async function dayResult(d, full = '') {
+  if (!Table.info()) tableReady();
   const sign = d.delta > 0 ? '+' + d.delta : String(d.delta);
   const html = `<h2>${M.t('daily')}</h2>${full || `<p>${M.t('dayDone')}</p>`}<p><b>${M.t('dayRes', { d: `<bdi dir="ltr">${sign}</bdi>`, t: d.tricks })}</b> · ${M.t('streak', { n: d.streak })}</p>`;
   const v = await M.modal(html, [...(firstTry && day ? [{ label: M.t('replay'), value: 'r', cls: 'ghost' }] : []), { label: M.t('share'), value: 's', cls: 'ghost' }, { label: M.t('free'), value: 'f' }], { dismiss: false });
@@ -446,7 +455,7 @@ async function dayResult(d, full = '') {
     catch { await M.modal(`<h2>${M.t('share')}</h2><textarea class="copybox" readonly rows="4">${txt}</textarea>`, [{ label: M.t('close'), value: 1 }]); }
     return dayResult(d, full);
   }
-  newGame();
+  newGame(false, true); choose();
 }
 
 function hint() {
@@ -454,12 +463,12 @@ function hint() {
   clearCoach();
   if (G.phase === 'bid' || G.phase === 'trump') {
     const n = G.phase === 'bid' ? G.minNext() : G.bidN; if (n > 13) return;
-    const r = G.rateBids(ME, n, 160)[0], mate = G.phase === 'bid' && G.high && G.high.p === 2;
-    coachMsg = M.t('k_bid', { pct: Math.round(r.make * 100), n, s: suitTxt(r.s), do: M.t(G.phase === 'trump' ? 'k_must' : r.ev > -1 && !mate ? 'k_go' : 'k_pass') });
+    const r = G.rateBids(ME, n, 160)[0], mate = !G.o.solo && G.phase === 'bid' && G.high && G.high.p === 2;
+    coachMsg = M.t(G.o.solo ? 'k_bidSolo' : 'k_bid', { pct: Math.round(r.make * 100), n, s: suitTxt(r.s), do: M.t(G.phase === 'trump' ? 'k_must' : r.ev > -1 && !mate ? 'k_go' : 'k_pass') });
   } else if (G.phase === 'play') {
     const list = consider(), b = list[0], c = b.card; hintId = c.id;
     const win = G.trick.length ? G.winnerOf(G.trick) : null, takes = win && G.winnerOf([...G.trick, { p: ME, card: c }]).card === c;
-    const why = list.length === 1 ? 'only' : b.ev - list[list.length - 1].ev < .8 ? 'same' : !win ? (c.s === G.trump ? 'draw' : G.isMaster(c, ME) ? 'top' : 'lead') : takes ? (c.s === G.trump && G.trick[0].card.s !== G.trump ? 'trump' : G.isMaster(c, ME) ? 'top' : 'win') : win.p === 2 ? 'mate' : 'low';
+    const why = list.length === 1 ? 'only' : b.ev - list[list.length - 1].ev < .8 ? 'same' : !win ? (c.s === G.trump ? 'draw' : G.isMaster(c, ME) ? 'top' : 'lead') : takes ? (c.s === G.trump && G.trick[0].card.s !== G.trump ? 'trump' : G.isMaster(c, ME) ? 'top' : 'win') : G.mates(win.p, ME) ? (G.o.solo ? 'ally' : 'mate') : 'low';
     coachMsg = M.t('k_play', { card: M.cardName(c), why: M.t('k_' + why) });
   }
   M.sfx.select(); render();
@@ -481,9 +490,9 @@ function showLast() {
 }
 function showScores() {
   const st = M.stats('west');
-  const rows = G.history.map(h => `<tr><td>${h.no}</td><td>${h.bid} ${suitTxt(h.trump)} · ${pname(h.declarer)}</td><td>${M.num(h.delta[0])}</td><td>${M.num(h.delta[1])}</td></tr>`).join('');
-  M.modal(`<h2>${M.t('scores')}</h2><table><tr><th>${M.t('handCol')}</th><th>${M.t('bidLbl')}</th><th>${M.t('us')}</th><th>${M.t('them')}</th></tr>${rows}
-    <tr><td><b>${M.t('total')}</b></td><td></td><td><b>${M.num(G.scores[0])}</b></td><td><b>${M.num(G.scores[1])}</b></td></tr></table>
+  const rows = G.history.map(h => `<tr><td>${h.no}</td><td>${h.bid} ${suitTxt(h.trump)} · ${pname(h.declarer)}</td>${h.delta.map(x => `<td>${M.num(x)}</td>`).join('')}</tr>`).join('');
+  M.modal(`<h2>${M.t('scores')}</h2><table><tr><th>${M.t('handCol')}</th><th>${M.t('bidLbl')}</th>${sideNames().map(n => `<th>${n}</th>`).join('')}</tr>${rows}
+    <tr><td><b>${M.t('total')}</b></td><td></td>${G.scores.map(x => `<td><b>${M.num(x)}</b></td>`).join('')}</tr></table>
     <h3>${M.t('stats')}</h3><p>${M.t('played')}: ${st.played} · ${M.t('won')}: ${st.won}</p>`, [{ label: M.t('close'), value: 1 }]);
 }
 async function showSettings() {
@@ -499,7 +508,6 @@ async function showSettings() {
 
 // ---------- beginner guide: 8 small lessons, the player taps real cards to answer ----------
 const L2 = (ar, en) => ({ ar, en });
-const cd = x => ({ id: 'g' + x, r: +x.slice(1), s: x[0] });
 const GUIDE = [
   { h: L2('إنت وزميلك', 'You and your partner'), p: L2('الويست بين فريقين. زميلك قاعد قدّامك، والخصمين على يمينك وشمالك. كل زول بيستلم 13 ورقة.', 'West is two against two. Your partner (zameel) sits opposite you, with an opponent on each side. Everyone gets 13 cards.'),
     html: () => { const a = M.getLang() === 'ar', me = a ? 'إنت' : 'You', z = a ? 'زميلك' : 'Partner', o = a ? 'خصم' : 'Opponent'; return `<div class="tbl"><b></b><span class="mine">${z}</span><b></b><span>${o}</span><b></b><span>${o}</span><b></b><span class="mine">${me}</span><b></b></div>`; } },
@@ -518,39 +526,31 @@ const GUIDE = [
   { h: L2('كلام الطربيزة', 'Table talk'), p: L2('الكلمات البتسمعها في كل قيم:', 'The words you will hear in every game:'),
     words: [[L2('زميل', 'Zameel'), L2('شريكك في الفريق', 'Your partner')], [L2('شوتة', 'Shoota'), L2('توزيعة كاملة، 13 يد', 'One full deal of 13 tricks')], [L2('يد', 'Yad'), L2('أربعة ورقات، واحدة من كل زول', 'A trick: one card from each player')], [L2('أتو', 'Atu'), L2('البوهية البتاكل الباقي', 'The trump suit')], [L2('باص', 'Bas'), L2('ما داير تسمّي', 'Pass, no bid')], [L2('حتّ الأتو', 'Hitt al-atu'), L2('تلعب أتو عشان يخلص من يد الخصوم', "Leading trump to empty the opponents' hands of it")], [L2('سيك', 'Sik'), L2('فريق أكل الـ 13 يد كلهن، وكسب القيم', 'One team takes all 13 tricks and wins the game')], [L2('فورة', 'Foora'), L2('النقاط البينتهي عندها القيم', 'The score that ends the game')], [L2('كيشة', 'Keesha'), L2('لعّيب ضعيف، وإنت خلاص ما منهم', 'A weak player, which is no longer you')]] },
 ];
-function learn() {
-  document.querySelectorAll('.modal-back.guide').forEach(e => e.remove());
-  let n = 0;
-  const back = document.createElement('div'); back.className = 'modal-back guide';
-  back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" tabindex="-1"></div>';
-  const box = back.firstChild; document.body.appendChild(back);
-  const done = () => { window.removeEventListener('langchange', draw); back.remove(); };
-  back.onkeydown = e => { if (e.key === 'Escape') done(); };
-  const face = x => M.cardEl(cd(x), { size: 'sm' }).outerHTML;
-  function draw() {
-    const g = GUIDE[n], T = o => o[M.getLang()], last = n === GUIDE.length - 1;
-    let h = `<div class="gk"><span class="stepno">${M.t('gStep', { n: n + 1, t: GUIDE.length })}</span><h2>${T(g.h)}</h2><p>${T(g.p)}</p>`;
-    if (g.html) h += g.html();
-    if (g.show) h += `<div class="row">${g.show.map(x => `<span class="pickc still">${face(x)}${T(g.lab[x])}</span>`).join('')}</div>`;
-    if (g.lead) h += `<div class="row">${g.lead.map(face).join('')}</div>`;
-    if (g.fan) h += `<div class="row fan">${g.fan.map(face).join('')}</div>`;
-    if (g.pick) h += `<div class="row">${g.pick.map(x => `<button class="pickc" data-a="${x}" aria-label="${M.cardName(cd(x))}">${face(x)}</button>`).join('')}</div>`;
-    if (g.opts) h += `<div class="opts">${g.opts.map(([v, l]) => `<button class="ghost" data-a="${v}"><bdi dir="ltr">${T(l)}</bdi></button>`).join('')}</div>`;
-    if (g.words) h += `<dl>${g.words.map(([a, b]) => `<dt>${T(a)}</dt><dd>${T(b)}</dd>`).join('')}</dl>`;
-    if (g.ok) h += `<p class="say2" aria-live="polite">${M.t('gTap')}</p>`;
-    h += `</div><div class="dots">${GUIDE.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div><div class="btns"><button class="ghost" data-go="x">${M.t('close')}</button>${n ? `<button class="ghost" data-go="b">${M.t('gBack')}</button>` : ''}<button data-go="n">${M.t(last ? 'gPlay' : 'gNext')}</button></div>`;
-    box.innerHTML = h; box.scrollTop = 0; box.focus({ preventScroll: true });
-    box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
-      const ok = g.ok.includes(b.dataset.a), say = box.querySelector('.say2');
-      b.classList.add(ok ? 'yes' : 'no'); say.textContent = T(ok ? g.yes : g.no); say.classList.toggle('good', ok);
-      if (ok) { M.sfx.meld(); box.querySelectorAll('[data-a]').forEach(x => { x.disabled = true; if (x !== b) x.classList.add('no'); }); } else M.sfx.error();
-    });
-    box.querySelector('[data-go="x"]').onclick = done;
-    const bk = box.querySelector('[data-go="b"]'); if (bk) bk.onclick = () => { n--; draw(); };
-    box.querySelector('[data-go="n"]').onclick = () => { if (last) done(); else { n++; draw(); } };
+let ready = false; const tableReady = () => { if (!ready) { ready = true; Table.init(TABLE); } };
+const tableInit = () => { ready = true; return Table.init(TABLE); };
+const learn = () => Table.guide(GUIDE);
+// ---------- how do you want to play? ----------
+async function choose() {
+  for (;;) {
+    const v = await Table.start('wTitle', S.mode);
+    if (v === 'learn') { await learn(); continue; }
+    if (v === 'net') { if (await Table.enter()) return; continue; }
+    S.mode = v; M.saveSettings('west', S); return newGame();
   }
-  window.addEventListener('langchange', draw); draw();
 }
+function fromHost(v, evs, list, first) {
+  if (G && G.trickDone && !v.trickDone && !first) sweep();
+  setPeople(list); G = Table.guestGame(WestEngine.WestGame, v); day = false;
+  if (first || evs.some(e => e.type === 'hand')) { freshHand(); botToken++; if (!first) { M.sfx.draw(); Fun.dealFrom(Fun.faceEl(G.dealer) || $('center')); } }
+  evs.forEach(onEvent); clearCoach(); render();
+}
+const TABLE = {
+  game: 'west', title: 'wTitle', methods: ['bid', 'chooseTrump', 'play'],
+  begin(o) { S.mode = o.mode; newGame(false, false, o.people); },
+  resume(dump, list, mode) { S.mode = mode; G = WestEngine.WestGame.load(dump); G.on(onEvent); setPeople(list); freshHand(); if (G.phase === 'handEnd') { if (G.over) newGame(false, false, list); else startHand(); } else { render(); runBots(); } },
+  remote(seat, m, args) { if (!(m === 'chooseTrump' ? typeof args[0] === 'string' : Number.isInteger(args[0]))) return 'badCard'; try { G[m](seat, args[0]); } catch (e) { return e.code || 'badCard'; } render(); runBots(); return null; },
+  state: fromHost, people(list) { setPeople(list); render(); }, wake: () => runBots(), quit() { newGame(false, true); choose(); },
+};
 $('learnBtn').onclick = learn;
 $('hintBtn').onclick = hint;
 $('lastBtn').onclick = showLast;
@@ -558,14 +558,15 @@ $('dailyBtn').onclick = openDaily;
 $('scoreBtn').onclick = showScores;
 $('rulesBtn').onclick = async () => { if (await M.modal(M.t('wRules'), [{ label: M.t('learn'), value: 2, cls: 'ghost' }, { label: M.t('close'), value: 1 }]) === 2) learn(); };
 $('setBtn').onclick = showSettings;
-$('newBtn').onclick = async () => { if (await M.modal(`<p>${M.t('confirmNew')}</p>`, [{ label: M.t('cancel'), value: false, cls: 'ghost' }, { label: M.t('newGame'), value: true }])) newGame(); };
+$('newBtn').onclick = async () => { if (await M.modal(`<p>${M.t('confirmNew')}</p>`, [{ label: M.t('cancel'), value: false, cls: 'ghost' }, { label: M.t('newGame'), value: true }])) { if (Table.playing()) newGame(false, false, names); else { newGame(false, true); choose(); } } };
 window.addEventListener('langchange', () => { clearCoach(); render(); });
-window.addEventListener('DOMContentLoaded', () => {
-  if (location.hash === '#daily') { const d = Fun.daily.today(); if (d) { newGame(); return dayResult(d); } return openDaily(); }
-  const wantLearn = location.hash === '#learn';
-  newGame();
-  if (wantLearn) { localStorage.setItem('majlis.west.seenRules', '1'); return learn(); }
-  if (!localStorage.getItem('majlis.west.seenRules')) { localStorage.setItem('majlis.west.seenRules', '1'); M.modal(M.t('gHi'), [{ label: M.t('gKnow'), value: 1, cls: 'ghost' }, { label: M.t('gStart'), value: 2 }]).then(v => v === 2 && learn()); }
+window.addEventListener('DOMContentLoaded', async () => {
+  const hash = location.hash;
+  if (hash === '#daily') { const d = Fun.daily.today(); if (d) { newGame(false, true); return dayResult(d); } return openDaily(); }
+  newGame(false, true);
+  if (hash === '#learn') { history.replaceState(null, '', location.pathname); await learn(); }
+  if (await tableInit()) return;
+  choose();
 });
 </script>
 </body>
